@@ -1,0 +1,51 @@
+name: Eve e avaliações dos agentes
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  agentes:
+    name: Agentes no ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: eve
+    env:
+      PYTHONUTF8: "1"
+      FABRICA_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: npm ci --no-fund --no-audit
+      - run: npm run build
+      - run: npm run verify
+      - name: Confirmar que os evals detectam o veredito errado
+        run: npm run contraprova
+      - name: Guardar somente os resumos
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: agentes-${{ matrix.os }}
+          path: |
+            eve/.eve/avaliacao.json
+            eve/.eve/contraprova.json
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error

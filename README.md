@@ -25,6 +25,9 @@ A preparação usa ambientes Python locais e `npm ci` no gerenciador. Em Linux, 
 | Planejamento, aprovação, dispensa, recuperação e entrega | [Operação da CLI](fabrica/README.md) |
 | Modelo TLA+, provas Z3 e fuzzing diferencial | [Verificação](fabrica/verificacao/README.md) |
 | Oito cenários reproduzíveis da CLI | [Avaliação](fabrica/avaliacao/README.md) |
+| Eve, quatro especialistas e consulta à CLI | [Agentes da fábrica](eve/README.md) |
+| Busca e exemplo de indexação no OpenRAG | [Configurar a base documental](eve/README.md#conectar-o-openrag) |
+| Evals dos agentes e contraprova em Windows e Linux | [Executar os evals](eve/README.md#avaliações-dos-agentes) |
 | Exemplo Python com invariantes e teste de mutação | [Simulador](simulador-tsunami/README.md) |
 | Exemplo TypeScript com SQLite, análise de exportações e navegador | [Gerenciador de skills](gerenciador-skills/README.md) |
 | Execução em Linux e Windows | [Workflow da fábrica](.github/workflows/fabrica.yml) |

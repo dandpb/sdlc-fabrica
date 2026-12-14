@@ -1,0 +1,7 @@
+FAB-ACEITE-01 | Validade das evidências
+
+Um recibo vale para o candidato verificado e precisa manter sua integridade.
+Após trocar de candidato, execute novamente as checagens dos critérios de aceite.
+Se o conteúdo de um recibo mudar, investigue a alteração e produza nova evidência.
+Consulte a CLI com orientar e prontidao antes da entrega. Um parecer, documento
+ou exemplo de aprovação anterior não substitui a revisão nem a autorização.

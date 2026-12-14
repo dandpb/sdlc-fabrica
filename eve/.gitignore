@@ -1,0 +1,7 @@
+.eve/
+.output/
+.env*
+!.env.example
+*.log
+.nitro/
+.vercel/

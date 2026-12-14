@@ -1,0 +1,282 @@
+{
+  "versao": 1,
+  "politicas": [
+    {
+      "id": "POL-DOC-INTENT",
+      "titulo": "Contrato mínimo de intenção, especificação e próximos passos",
+      "descricao": "Exige intent.md, spec.md e plan.md legíveis em UTF-8 sem BOM, não vazios, com >= 1 critério único - [AC-N] em spec.md e seção ## Próximos Passos (ou lista de passos) em plan.md.",
+      "tipo": "artifact_contract",
+      "modo": "enforced",
+      "dispensavel": false,
+      "escopo": ["*"],
+      "parametros": {
+        "obrigatorios": ["intent.md", "spec.md", "plan.md"],
+        "exigir_proximos_passos": true
+      }
+    },
+    {
+      "id": "POL-NO-NOOP-VERIFIER",
+      "titulo": "Verificador de aceite substantivo (anti-no-op)",
+      "descricao": "Impede comandos de checagem vazios ou no-op (como python -c 'pass', echo isolado, true ou exit 0) quando houver checagens registradas para o candidato atual.",
+      "tipo": "no_noop_verifier",
+      "modo": "enforced",
+      "dispensavel": false,
+      "escopo": ["*"],
+      "parametros": {
+        "modulos_triviais": ["this", "antigravity", "time", "calendar"]
+      }
+    },
+    {
+      "id": "POL-STDLIB-PYTHON",
+      "titulo": "Apenas biblioteca padrão Python em fabrica/",
+      "descricao": "Módulos Python diretamente dentro de fabrica/ não podem importar pacotes de terceiros.",
+      "tipo": "ast_stdlib",
+      "modo": "enforced",
+      "dispensavel": false,
+      "escopo": ["fabrica/*.py"],
+      "parametros": {
+        "modulos_locais": ["fabrica", "fluxo", "politicas", "revisao_pr"]
+      }
+    },
+    {
+      "id": "POL-NO-HARDCODED-SECRETS",
+      "titulo": "Ausência de credenciais ou chaves hardcoded",
+      "descricao": "Varre candidatos textuais contra padrões determinísticos de chaves AWS, tokens GitHub/API e chaves privadas PEM.",
+      "tipo": "regex_forbid",
+      "modo": "enforced",
+      "dispensavel": false,
+      "escopo": ["**/*"],
+      "parametros": {
+        "padroes": [
+          {
+            "nome": "AWS Access Key",
+            "regex": "AKIA[0-9A-Z]{16}"
+          },
+          {
+            "nome": "GitHub Token",
+            "regex": "ghp_[A-Za-z0-9]{20,}"
+          },
+          {
+            "nome": "API Secret Key",
+            "regex": "sk-[A-Za-z0-9]{20,}"
+          },
+          {
+            "nome": "PEM Private Key",
+            "regex": "-----BEGIN [A-Z ]*PRIVATE KEY-----"
+          }
+        ]
+      }
+    },
+    {
+      "id": "POL-PATH-HYGIENE",
+      "titulo": "Higiene de caminhos, temporários e encoding UTF-8",
+      "descricao": "Proíbe arquivos temporários/residuais (*.tmp, *.pyc, __pycache__/**, .em-uso, .estado-*.tmp), AGENTS.md/GEMINI.md fora de .agents/** e BOM/encoding inválido em arquivos textuais.",
+      "tipo": "path_hygiene",
+      "modo": "enforced",
+      "dispensavel": true,
+      "escopo": ["**/*"],
+      "parametros": {
+        "proibir_temporarios": true,
+        "permitir_agents_em": [".agents/**"]
+      }
+    },
+    {
+      "id": "POL-SKILL-FORMAT",
+      "titulo": "Formato válido de manifesto SKILL.md",
+      "descricao": "Exige frontmatter YAML delimitado por --- com name: e description: não vazios e corpo operacional não vazio em skills candidatas.",
+      "tipo": "skill_format",
+      "modo": "enforced",
+      "dispensavel": false,
+      "escopo": [".agents/skills/*/SKILL.md"],
+      "parametros": {
+        "campos_obrigatorios": ["name", "description"]
+      }
+    },
+    {
+      "id": "POL-MARKDOWN-AGNOSTIC",
+      "titulo": "Markdown estritamente agnóstico de plataforma",
+      "descricao": "Proíbe alertas GitHub, quick actions/TOC/blocos GitLab, HTML bruto (<details>, <summary>, <img>) e menções/URLs acopladas a SaaS de review em pr-review.md e docs/fabrica Markdown.",
+      "tipo": "markdown_agnostic",
+      "modo": "enforced",
+      "dispensavel": false,
+      "escopo": ["docs/**/*.md", "fabrica/*.md"],
+      "parametros": {
+        "ignorar": ["CONCEITOS_*.md"],
+        "incluir_pr_review_execucao": true
+      }
+    },
+    {
+      "id": "POL-TESTS-PASS",
+      "titulo": "Suíte determinística da fábrica aprovada",
+      "descricao": "Executa python -B -m unittest discover -s fabrica -v quando módulos Python da fábrica são alterados, com guarda contra recursão em testes.",
+      "tipo": "command",
+      "modo": "enforced",
+      "dispensavel": false,
+      "escopo": ["fabrica/*.py"],
+      "parametros": {
+        "comando": ["{python}", "-B", "-m", "unittest", "discover", "-s", "fabrica", "-v"],
+        "timeout": 360,
+        "guarda_recursao_env": "FABRICA_SKIP_RECURSIVE_TESTS"
+      }
+    },
+    {
+      "id": "POL-ARCHITECTURE",
+      "titulo": "Dependências entre os módulos da fábrica",
+      "tipo": "ast_arquitetura",
+      "modo": "enforced",
+      "dispensavel": false,
+      "escopo": ["fabrica/politicas.py", "fabrica/revisao_pr.py"],
+      "parametros": {
+        "proibir_imports": {
+          "politicas": ["fluxo", "revisao_pr"],
+          "revisao_pr": ["fluxo"]
+        }
+      }
+    },
+    {
+      "id": "POL-TLA",
+      "titulo": "TLA+ confere revisão, entrega e fechamento no TLC",
+      "tipo": "command",
+      "modo": "enforced",
+      "dispensavel": false,
+      "escopo": [
+        "fabrica/fluxo.py", "fabrica/politicas.py", "fabrica/politicas.json",
+        "fabrica/verificacao/preparar.py", "fabrica/verificacao/requirements.txt",
+        "fabrica/verificacao/verificar.py", "fabrica/verificacao/test_integracao.py",
+        "fabrica/verificacao/Fluxo.tla", "fabrica/verificacao/Fluxo.cfg", "fabrica/verificacao/repetir_trilha.py", "fabrica/verificacao/verificar_tla.py"
+      ],
+      "parametros": {
+        "diretorio": "fabrica/verificacao",
+        "comando": ["{venv_python}", "-B", "-X", "utf8", "verificar.py", "tla"],
+        "timeout": 270
+      }
+    },
+    {
+      "id": "POL-Z3",
+      "titulo": "Z3 verifica a validade da rodada e o vínculo da dispensa ao candidato",
+      "tipo": "command",
+      "modo": "enforced",
+      "dispensavel": false,
+      "escopo": [
+        "fabrica/fluxo.py", "fabrica/politicas.py", "fabrica/politicas.json",
+        "fabrica/verificacao/preparar.py", "fabrica/verificacao/requirements.txt",
+        "fabrica/verificacao/verificar.py", "fabrica/verificacao/test_integracao.py",
+        "fabrica/verificacao/provar_z3.py", "fabrica/verificacao/test_z3.py"
+      ],
+      "parametros": {
+        "diretorio": "fabrica/verificacao",
+        "comando": ["{venv_python}", "-B", "-X", "utf8", "verificar.py", "z3"],
+        "timeout": 120
+      }
+    },
+    {
+      "id": "POL-FUZZ",
+      "titulo": "Hypothesis compara sequências de ações com a fábrica",
+      "tipo": "command",
+      "modo": "enforced",
+      "dispensavel": false,
+      "escopo": [
+        "fabrica/fluxo.py", "fabrica/politicas.py", "fabrica/politicas.json", "fabrica/test_modelo_fluxo.py",
+        "fabrica/verificacao/preparar.py", "fabrica/verificacao/requirements.txt",
+        "fabrica/verificacao/verificar.py", "fabrica/verificacao/test_integracao.py",
+        "fabrica/verificacao/fuzz_fluxo.py", "fabrica/verificacao/test_fuzz.py"
+      ],
+      "parametros": {
+        "diretorio": "fabrica/verificacao",
+        "comando": ["{venv_python}", "-B", "-X", "utf8", "verificar.py", "fuzz"],
+        "timeout": 120
+      }
+    },
+    {
+      "id": "POL-TSUNAMI-TESTS",
+      "titulo": "Testes de modelo e painel do simulador",
+      "tipo": "command",
+      "modo": "shadow",
+      "dispensavel": true,
+      "escopo": ["simulador-tsunami/*.py", "simulador-tsunami/tests/*.py", "simulador-tsunami/requirements.txt"],
+      "parametros": {
+        "diretorio": "simulador-tsunami",
+        "comando": ["{venv_python}", "-B", "-X", "utf8", "verificar_testes.py", "modelo"],
+        "timeout": 120
+      }
+    },
+    {
+      "id": "POL-PROPERTY-TESTS",
+      "titulo": "Totais por local, população e vagas nas torres",
+      "tipo": "command",
+      "modo": "shadow",
+      "dispensavel": false,
+      "escopo": ["simulador-tsunami/*.py", "simulador-tsunami/tests/*.py", "simulador-tsunami/requirements.txt"],
+      "parametros": {
+        "diretorio": "simulador-tsunami",
+        "comando": ["{venv_python}", "-B", "-X", "utf8", "verificar_testes.py", "propriedades"],
+        "timeout": 120
+      }
+    },
+    {
+      "id": "POL-MUTATION",
+      "titulo": "O teste dos totais detecta a troca da coluna de sobreviventes",
+      "tipo": "command",
+      "modo": "shadow",
+      "dispensavel": false,
+      "escopo": ["simulador-tsunami/*.py", "simulador-tsunami/tests/*.py", "simulador-tsunami/requirements.txt"],
+      "parametros": {
+        "diretorio": "simulador-tsunami",
+        "comando": ["{venv_python}", "-B", "-X", "utf8", "verificar_mutacao.py"],
+        "timeout": 120
+      }
+    },
+    {
+      "id": "POL-TYPECHECK",
+      "titulo": "Tipos, índices, parâmetros e variáveis do gerenciador",
+      "tipo": "command",
+      "modo": "enforced",
+      "dispensavel": false,
+      "escopo": ["gerenciador-skills/**/*.ts", "gerenciador-skills/**/*.tsx", "gerenciador-skills/**/*.mts", "gerenciador-skills/**/*.cts", "gerenciador-skills/**/*.mjs", "gerenciador-skills/*.json", "gerenciador-skills/data/*.json"],
+      "parametros": {
+        "diretorio": "gerenciador-skills",
+        "comando": ["node", "node_modules/typescript/bin/tsc", "--noEmit", "--pretty", "false", "--strict", "--noUncheckedIndexedAccess", "--noUnusedLocals", "--noUnusedParameters"],
+        "timeout": 120
+      }
+    },
+    {
+      "id": "POL-DEAD-CODE",
+      "titulo": "Exportações internas sem importador no gerenciador",
+      "tipo": "command",
+      "modo": "shadow",
+      "dispensavel": false,
+      "escopo": ["gerenciador-skills/**/*.ts", "gerenciador-skills/**/*.tsx", "gerenciador-skills/**/*.mjs", "gerenciador-skills/*.json", "gerenciador-skills/data/*.json"],
+      "parametros": {
+        "diretorio": "gerenciador-skills",
+        "comando": ["node", "tools/checar-exports.mjs"],
+        "timeout": 120
+      }
+    },
+    {
+      "id": "POL-INTEGRATION",
+      "titulo": "Integração e recuperação do gerenciador",
+      "tipo": "command",
+      "modo": "shadow",
+      "dispensavel": false,
+      "escopo": ["gerenciador-skills/**/*.ts", "gerenciador-skills/**/*.tsx", "gerenciador-skills/**/*.mjs", "gerenciador-skills/*.json", "gerenciador-skills/data/*.json"],
+      "parametros": {
+        "diretorio": "gerenciador-skills",
+        "comando": ["node", "tools/verificar-testes.mjs", "integracao"],
+        "timeout": 120
+      }
+    },
+    {
+      "id": "POL-E2E",
+      "titulo": "Catálogo e Vila em navegador isolado",
+      "tipo": "command",
+      "modo": "shadow",
+      "dispensavel": false,
+      "escopo": ["gerenciador-skills/**/*.ts", "gerenciador-skills/**/*.tsx", "gerenciador-skills/**/*.mjs", "gerenciador-skills/*.json", "gerenciador-skills/data/*.json", "gerenciador-skills/src/**/*.css", "gerenciador-skills/index.html"],
+      "parametros": {
+        "diretorio": "gerenciador-skills",
+        "comando": ["node", "tools/verificar-testes.mjs", "e2e"],
+        "timeout": 120
+      }
+    }
+  ]
+}

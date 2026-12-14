@@ -1,0 +1,36 @@
+{
+  "id": "piloto-guia",
+  "fase": "fechada",
+  "alvo": ".",
+  "plano": {
+    "seq": 2,
+    "criterios": [
+      "AC-1",
+      "AC-2"
+    ]
+  },
+  "eventos": [
+    {
+      "seq": 1,
+      "evento": "intencao-aberta",
+      "alvo": ".",
+      "em": "2000-01-01T00:00:01+00:00"
+    },
+    {
+      "seq": 2,
+      "evento": "plano-registrado",
+      "risco": "baixo",
+      "criterios": [
+        "AC-1",
+        "AC-2"
+      ],
+      "em": "2000-01-01T00:00:02+00:00"
+    },
+    {
+      "seq": 3,
+      "evento": "fechamento",
+      "sinal": "Exemplo de compatibilidade.",
+      "em": "2000-01-01T00:00:03+00:00"
+    }
+  ]
+}

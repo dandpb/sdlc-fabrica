@@ -1,0 +1,22 @@
+# Estado da máquina e provas de cada execução
+**/.venv/
+**/__pycache__/
+*.py[cod]
+**/.pytest_cache/
+**/.hypothesis/
+**/.tools/
+**/node_modules/
+**/.local/
+**/dist/
+**/.env
+**/.env.*
+*.sqlite*
+*.db
+gerenciador-skills/tests/.e2e-*/
+fabrica/execucoes/*
+!fabrica/execucoes/piloto-guia/
+fabrica/execucoes/piloto-guia/*
+!fabrica/execucoes/piloto-guia/estado.json
+fabrica/avaliacao/resultados/
+/matriz.json
+/recibos/

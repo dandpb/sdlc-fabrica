@@ -1,0 +1,2548 @@
+{
+  "version": 1,
+  "source": {
+    "title": "Vila pstack",
+    "repository": "https://github.com/dandpb/vila-voxel-pstack",
+    "localProject": "~/.minimax/agents/mavis/miniapps/minimax-bot/pstack-voxel-world",
+    "filesSha256": {
+      "src/data/skills.js": "008f94bc0257973f9c4cc2a27eb0771c95b4eb287b39bee81d676a7570085c32",
+      "src/data/exemplos/a.json": "9412af905f160052e1953362aa381c34dda39edf7bfaaf9d8e627bc1304b8f10",
+      "src/data/exemplos/b.json": "04a7f62a5b79bb68335ccfb874b96025cb12ae13f4195658a2fc7b7f20429381",
+      "src/data/exemplos/c.json": "d4c5c2158d0013a61aaeb295d650902cadc551610e0217a2f7e745635631f207",
+      "src/data/exemplos/d.json": "6a6f6cd1e1908d2d24ba49561b82c74dab60010981866b126669b131ee426388"
+    },
+    "note": "Exemplos e compatibilidade são curadoria da Vila pstack. A classificação retrata o MiniMax Code.",
+    "plugin": {
+      "author": "Lauren Tan",
+      "version": "0.15.51",
+      "license": "MIT",
+      "homepage": "https://github.com/cursor/plugins/tree/main/pstack",
+      "manifestSha256": "119e56d4cffc0926601257ec43b586b0b65cd1f663d9842e87dc1874c3b75491"
+    }
+  },
+  "guides": {
+    "principle-foundational-thinking": {
+      "summary": "Define os tipos e estruturas centrais antes da lógica e decide o que vai primeiro.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply foundational thinking",
+        "/principle-foundational-thinking",
+        "define os tipos antes"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode",
+        "figure-it-out"
+      ],
+      "examples": [
+        {
+          "title": "Índice escolhido pelo caminho que mais importa",
+          "context": "A listagem filtra pedidos por cliente e data; o detalhe lê por id. O time guarda os dois em listas e filtra em memória.",
+          "steps": [
+            "Mapeia o acesso dominante: a listagem por cliente e intervalo de datas",
+            "Escolhe um mapa por cliente, com a lista de pedidos ordenada por data",
+            "Guarda a lista completa só para a exportação do relatório"
+          ],
+          "result": "A busca por cliente e data deixa de varrer a lista inteira, e o relatório usa a mesma fonte."
+        },
+        {
+          "title": "Estado compartilhado: o que muda se outro ator mexe",
+          "context": "Dois workers escrevem no mesmo objeto de cache e sobrescrevem entradas sem avisar. A correção costuma ser um lock novo.",
+          "steps": [
+            "Pergunta o que acontece se outro ator altera o cache no meio da leitura",
+            "Isola o cache por worker, em vez de serializar o acesso com lock",
+            "Cria primeiro os tipos compartilhados e o CI, sobre a base sem código morto"
+          ],
+          "result": "Cada worker tem o seu cache, sem lock novo, e o CI roda sobre os tipos das fases seguintes."
+        }
+      ]
+    },
+    "principle-model-the-domain": {
+      "summary": "Põe o domínio numa estrutura de dados em vez de espalhar condicionais pelos arquivos.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply model the domain",
+        "/principle-model-the-domain",
+        "guarda o estado numa estrutura"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode"
+      ],
+      "examples": [
+        {
+          "title": "Status de pagamento sem quatro booleanos",
+          "context": "O pedido carrega pago, cancelado, enviado e reembolsado. Cada função confere os quatro e erra em alguma combinação.",
+          "steps": [
+            "Troca os quatro booleanos por uma união discriminada com o campo kind",
+            "Cada estado vira um caso do switch e some a checagem dupla",
+            "Apaga o if/else que decide o status dentro do handler"
+          ],
+          "result": "O estado contraditório não pode mais ser escrito, e o handler perdeu um caso para conferir."
+        },
+        {
+          "title": "Rotas com o mesmo nome em dois arquivos",
+          "context": "O handler procura a rota em um if/else em api/routes.ts e repete metade dos casos em api/admin.ts.",
+          "steps": [
+            "Monta um registro de rotas nomeado, com a mesma chave nos dois arquivos",
+            "Cada rota aponta para uma função tipada, sem condição espalhada",
+            "Acrescentar rota vira uma entrada no registro, não um branch novo"
+          ],
+          "result": "O handler procura por nome, e a lista de rotas tem um lugar só, sem o if/else crescendo."
+        }
+      ]
+    },
+    "principle-type-system-discipline": {
+      "summary": "Faz o compilador rejeitar estados impossíveis e tipos misturados.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply type system discipline",
+        "/principle-type-system-discipline",
+        "torne o estado inválido unrepresentável"
+      ],
+      "calls": [
+        "typescript-best-practices"
+      ],
+      "calledBy": [
+        "poteto-mode",
+        "typescript-best-practices"
+      ],
+      "examples": [
+        {
+          "title": "Id de usuário e id de agente que não se misturam",
+          "context": "focusAgent(id: string) aceita o id de um usuário, e o agente entra em estado inválido dentro do app.",
+          "steps": [
+            "Marca AgentId como string com brand e cria um guard isAgentId",
+            "Valida o id uma vez na borda, ao ler o payload do evento",
+            "focusAgent passa a exigir AgentId, e o erro vira de compilação"
+          ],
+          "result": "Passar id de usuário para focusAgent não compila, e a checagem do formato fica em um lugar só."
+        },
+        {
+          "title": "Variável de ambiente vira string até ser lida",
+          "context": "process.env.PORT chega como string, e o servidor sobe na porta 0 quando a variável não existe.",
+          "steps": [
+            "Trata process.env.PORT como unknown na leitura do limite",
+            "Escreve uma função parsePort que devolve number e falha alto",
+            "Usa o valor tipado no bootstrap e apaga o Number() espalhado"
+          ],
+          "result": "O servidor só sobe com uma porta válida, e o parse do ambiente existe em um único lugar."
+        }
+      ]
+    },
+    "principle-attack-the-premise": {
+      "summary": "Testa a premissa que falhas repetidas assumem, antes de escrever outra correção.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply attack the premise",
+        "/principle-attack-the-premise",
+        "testa a premissa antes de corrigir"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode"
+      ],
+      "examples": [
+        {
+          "title": "Correção que só falha no CI",
+          "context": "Três tentativas de consertar o teste flaky de login falharam igual. Nenhuma mudou o resultado do teste.",
+          "steps": [
+            "Escreve a premissa: o CI roda mais devagar do que o teste aceita",
+            "Mede o tempo do passo que falha e compara com o limite do teste",
+            "A premissa cai: o CI não está lento, o relógio do container é que está"
+          ],
+          "result": "O conserto foi no relógio do container, e não em mais uma espera dentro do teste."
+        },
+        {
+          "title": "A parte que sempre perde do ranking",
+          "context": "O mesmo módulo sai em último em todos os experimentos de performance, mesmo mudando o algoritmo interno.",
+          "steps": [
+            "Escreve a premissa: o módulo é lento por causa do trabalho que faz",
+            "Testa a premissa medindo o tempo que ele passa esperando o I/O",
+            "A premissa cai: o custo está no tamanho do lote que ele recebe"
+          ],
+          "result": "O ajuste foi no tamanho do lote, e não em mais uma otimização dentro do módulo."
+        }
+      ]
+    },
+    "principle-redesign-from-first-principles": {
+      "summary": "Redesenha como se o requisito novo tivesse sido fundamental desde o começo.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply redesign from first principles",
+        "/principle-redesign-from-first-principles",
+        "redesenha em vez de encaixar"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode",
+        "arena",
+        "no-comments"
+      ],
+      "examples": [
+        {
+          "title": "Recorrência encaixada no evento de data única",
+          "context": "A agenda guarda um evento com data única. Chegaram eventos recorrentes, e o time quer um campo novo para isso.",
+          "steps": [
+            "Lê todos os arquivos que tocam em evento e entende o desenho atual",
+            "Pergunta como seria o modelo se recorrência fosse requisito do começo",
+            "Propaga tipo, docs e exemplos para agenda com ocorrências"
+          ],
+          "result": "A agenda guarda regras e ocorrências, em vez de uma data com um campo de recorrência."
+        },
+        {
+          "title": "Tema escuro encaixado no CSS existente",
+          "context": "O app fixa cores em 40 arquivos de CSS. O tema escuro entrou como uma classe extra em cada seletor.",
+          "steps": [
+            "Mapeia onde a cor é usada e quem decide o tema",
+            "Redesenha a paleta como token, como se o tema dual fosse do começo",
+            "Troca as cores fixas pelo token e atualiza docs e exemplos"
+          ],
+          "result": "O tema escuro entra por token, sem uma classe nova em cada seletor do app."
+        }
+      ]
+    },
+    "principle-exhaust-the-design-space": {
+      "summary": "Compara 2 ou 3 protótipos lado a lado antes de escolher um desenho.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply exhaust the design space",
+        "/principle-exhaust-the-design-space",
+        "compara protótipos antes"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode"
+      ],
+      "examples": [
+        {
+          "title": "Arrastar item: três gestos, um escolhido",
+          "context": "A lista de cards aceita arrastar para reordenar, mas o time não sabe se o gesto é handle, arraste inteiro ou botão.",
+          "steps": [
+            "Prototipa o reordenamento com três gestos possíveis",
+            "Compara os três lado a lado no mesmo protótipo de HTML",
+            "Escolhe o gesto com menos erro por tentativa e apaga os outros dois"
+          ],
+          "result": "A decisão sai da comparação entre protótipos, e não do primeiro desenho que apareceu."
+        },
+        {
+          "title": "Estado da sessão: memória, arquivo ou banco",
+          "context": "A sessão vive numa variável em memória e se perde a cada deploy. Nenhum padrão do repo resolve isso ainda.",
+          "steps": [
+            "Prototipa três desenhos: memória, arquivo e banco",
+            "Mede o restart e a latência de leitura de cada versão",
+            "Compara lado a lado e escolhe o desenho que aguenta o restart"
+          ],
+          "result": "O desenho escolhido tem evidência do protótipo, e o descarte dos outros fica explícito."
+        }
+      ]
+    },
+    "principle-experience-first": {
+      "summary": "Prefere a experiência do usuário à conveniência do código e pede menos recursos.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply experience first",
+        "/principle-experience-first",
+        "prioriza a experiência do usuário"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode"
+      ],
+      "examples": [
+        {
+          "title": "Filtro de data sai para o fluxo principal",
+          "context": "A tela de pedidos tem oito filtros, e o atendente leva três cliques para achar o pedido do dia.",
+          "steps": [
+            "Mede o caminho do atendente até o pedido e aponta onde trava",
+            "Corta os filtros que não servem o caminho principal do atendente",
+            "Prototipa o HTML solto com só o filtro de período antes de codar"
+          ],
+          "result": "O atendente acha o pedido em um clique, e um recurso a menos ocupa a tela."
+        },
+        {
+          "title": "Erro de biblioteca que aponta o caminho",
+          "context": "A lib de retry lança invalid config, e o colega que integrou passa uma hora caçando o campo errado.",
+          "steps": [
+            "Trata quem integra a lib como usuário e escreve a mensagem para ele",
+            "Nomeia o campo e o valor esperado na própria mensagem de erro",
+            "Prototipa o exemplo de uso em HTML solto e confere o estado de erro"
+          ],
+          "result": "O erro aponta o campo e o valor, e o colega acha o problema sem abrir o código da lib."
+        }
+      ]
+    },
+    "principle-never-block-on-the-human": {
+      "summary": "Segue com o trabalho reversível e mostra o resultado, em vez de perguntar se deve fazer.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply never block on the human",
+        "/principle-never-block-on-the-human",
+        "faz e mostra, não pergunta"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode",
+        "figure-it-out"
+      ],
+      "examples": [
+        {
+          "title": "Nome da pasta em vez de perguntar",
+          "context": "O pedido não diz se a pasta é src/ ou source/. O agente pode perguntar, ou escolher e explicar depois.",
+          "steps": [
+            "Escolhe o nome src/, o mais curto e o mais comum no repo",
+            "Move os arquivos e ajusta os imports sem tocar em nada fora disso",
+            "Mostra a mudança e explica o motivo, para o humano corrigir se quiser"
+          ],
+          "result": "O rename fica pronto e revisável, sem travar a sessão esperando uma resposta."
+        },
+        {
+          "title": "Erro de digitação corrigido na rodada seguinte",
+          "context": "Ao rodar o build, o agente viu um import com letra trocada e seguiu o trabalho para não travar.",
+          "steps": [
+            "Anota o import quebrado numa nota, em vez de esconder o erro",
+            "Roda o build e registra o erro exato que apareceu",
+            "Corrige na rodada seguinte, junto do próximo bloco de trabalho"
+          ],
+          "result": "O build fecha com o import corrigido, e a sessão nunca parou esperando a resposta."
+        }
+      ]
+    },
+    "principle-laziness-protocol": {
+      "summary": "Prefere deletar e a menor mudança possível a criar abstrações novas.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply laziness protocol",
+        "/principle-laziness-protocol",
+        "a menor mudança que resolve"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode",
+        "figure-it-out"
+      ],
+      "examples": [
+        {
+          "title": "Timeout repetido em três arquivos",
+          "context": "O valor 30s está escrito em api.ts, worker.ts e cli.ts. Mudar o padrão exige editar os três.",
+          "steps": [
+            "Move o valor para uma constante só, no módulo de config",
+            "Passa a constante para os três chamadores, sem criar classe nova",
+            "Apaga o literal repetido e deixa o diff só com a troca"
+          ],
+          "result": "O timeout tem uma fonte só, e a próxima mudança toca um lugar."
+        },
+        {
+          "title": "Bug de uma linha que vira framework novo",
+          "context": "Um off-by-one no laço de retry. A ideia era criar um wrapper de estratégia, com testes e opções.",
+          "steps": [
+            "Corrige o índice do laço em retry.ts e roda o teste",
+            "Não cria wrapper de estratégia nem arquivo de configuração novo",
+            "Compara o diff: uma linha corrigida contra um módulo inteiro"
+          ],
+          "result": "O bug some com um diff de uma linha, e o repo não ganha uma camada para manter."
+        }
+      ]
+    },
+    "principle-subtract-before-you-add": {
+      "summary": "Remove código morto e validações redundantes antes de construir o novo.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply subtract before you add",
+        "/principle-subtract-before-you-add",
+        "apaga antes de somar"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode"
+      ],
+      "examples": [
+        {
+          "title": "Validação morta antes do campo novo",
+          "context": "O cadastro tem três validadores de e-mail, e o time vai somar o campo telefone. O plano era só adicionar.",
+          "steps": [
+            "Roda o grep e apaga o validador de e-mail que ninguém chama",
+            "Remove o campo experimental de nickname que ficou no schema",
+            "Só então soma o telefone, sobre a base mais simples"
+          ],
+          "result": "O cadastro cresce com o telefone e perde código que ninguém usava."
+        },
+        {
+          "title": "Instrução repetida no prompt do agente",
+          "context": "O prompt do agente repete rode os testes em três seções, e um arquivo de referência repete o mesmo texto.",
+          "steps": [
+            "Apaga as repetições e deixa a instrução em um único lugar",
+            "Deleta a referência que só repete o prompt, sem conteúdo novo",
+            "Confere que o prompt ainda diz o que fazer, em uma passagem só"
+          ],
+          "result": "O prompt fica menor e sem instrução duplicada, e o agente segue o mesmo passo."
+        }
+      ]
+    },
+    "principle-minimize-reader-load": {
+      "summary": "Corta camadas e estado escondido para quem lê o código responder rápido.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply minimize reader load",
+        "/principle-minimize-reader-load",
+        "reduz a carga de leitura"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode"
+      ],
+      "examples": [
+        {
+          "title": "Wrapper com um único chamador",
+          "context": "src/billing.ts chama formatInvoice(), que só repassa para fmt() em utils.ts. Ninguém mais usa formatInvoice.",
+          "steps": [
+            "Acha o único chamador de formatInvoice e as camadas até utils",
+            "Faz o chamador usar fmt() direto e apaga formatInvoice",
+            "Repete a busca até nenhuma função só repassar sobrar"
+          ],
+          "result": "Duas camadas viram uma, e a origem do valor está em um arquivo só."
+        },
+        {
+          "title": "Cache global que todo mundo precisa invalidar",
+          "context": "src/cache.ts guarda um Map no módulo, e cada chamador precisa lembrar de limpar a chave depois de gravar.",
+          "steps": [
+            "Troca o Map do módulo por um cache criado e devolvido por quem usa",
+            "Remove a função de invalidar, porque o estado morre com o dono",
+            "Nomeia a invariante de tamanho uma vez, na borda da leitura"
+          ],
+          "result": "Ninguém mais invalida cache, e o leitor acha o estado em um lugar só."
+        }
+      ]
+    },
+    "principle-fix-root-causes": {
+      "summary": "Rastreia o sintoma até o primeiro erro do sistema e conserta lá.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply fix root causes",
+        "/principle-fix-root-causes",
+        "conserta a causa, não o sintoma"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode",
+        "no-comments"
+      ],
+      "examples": [
+        {
+          "title": "Arquivo vazio tratado como lista vazia",
+          "context": "O import de config devolve [] quando o arquivo não existe, e o servidor sobe sem nenhuma configuração.",
+          "steps": [
+            "Reproduz o erro apagando o arquivo de config e subindo o servidor",
+            "Pergunta se o arquivo ausente é estado legítimo, e conclui que não",
+            "Corrige quem devolve a lista vazia e deixa o erro aparecer no import"
+          ],
+          "result": "O import falha na origem, em vez do servidor subir quebrado e esconder o motivo."
+        },
+        {
+          "title": "Off-by-one corrigido em todos os lugares",
+          "context": "O laço de paginação erra na última página. A correção foi um if na função de listagem.",
+          "steps": [
+            "Procura os outros laços com o mesmo formato de paginação",
+            "Corrige o padrão nos dois lugares, não só no que apareceu primeiro",
+            "Propõe um log do tamanho da página, que mostraria o erro de cara"
+          ],
+          "result": "Os dois laços param de errar, e o log do tamanho da página mostra a causa se voltar."
+        }
+      ]
+    },
+    "principle-prove-it-works": {
+      "summary": "Confere o resultado no artefato real, não em proxy nem em 'compila'.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply prove it works",
+        "/principle-prove-it-works",
+        "mostre a saída real"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode",
+        "arena",
+        "figure-it-out"
+      ],
+      "examples": [
+        {
+          "title": "O botão de salvar que ninguém testou",
+          "context": "O agente diz que o cadastro salva, mas só rodou o typecheck do projeto.",
+          "steps": [
+            "Abre a página e clica no botão Salvar de verdade",
+            "Lê a linha gravada no banco e compara com o que foi enviado",
+            "Só depois de ver o registro, marca a tarefa como concluída"
+          ],
+          "result": "A prova real troca a frase 'pronto' por evidência, e o bug aparece antes do merge."
+        },
+        {
+          "title": "O script que prova sozinho",
+          "context": "Uma migração de 200 arquivos rodou, mas o agente confia no 'sem erros' do console.",
+          "steps": [
+            "Escreve um script que roda a migração e compara o estado antes e depois",
+            "Roda o script duas vezes e compara a saída das duas execuções",
+            "Deixa a saída num arquivo que a pessoa lê na hora da revisão"
+          ],
+          "result": "Um script determinístico repete a prova; 'compilou' e 'sem erros' não provam nada."
+        }
+      ]
+    },
+    "principle-sequence-verifiable-units": {
+      "summary": "Quebra o trabalho em unidades verificáveis e só avança com a anterior verde.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply sequence verifiable units",
+        "/principle-sequence-verifiable-units",
+        "um commit verde por vez"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode",
+        "figure-it-out"
+      ],
+      "examples": [
+        {
+          "title": "Migração em lote, um arquivo por vez",
+          "context": "Renomear 12 campos de user para account atravessa o repositório inteiro.",
+          "steps": [
+            "Muda um arquivo, roda o typecheck e só então segue para o próximo",
+            "Repete o ciclo nos 12 arquivos, sem pular nenhum",
+            "Cada arquivo vira um commit que passa sozinho no CI"
+          ],
+          "result": "O lote avança em degraus verdes; se algo quebrar, é só o último arquivo."
+        },
+        {
+          "title": "Teste que falha antes do conserto",
+          "context": "O arredondamento do frete só erra em produção, com valor acima de mil.",
+          "steps": [
+            "Escreve o teste que reproduz o erro e confirma que ele falha",
+            "Depois corrige o cálculo do frete e roda o mesmo teste",
+            "Entrega o teste falhando e a correção em commits separados"
+          ],
+          "result": "A ordem da entrega prova o trabalho sozinha, sem depender do autor."
+        }
+      ]
+    },
+    "principle-build-the-lever": {
+      "summary": "Manda construir a ferramenta que faz o trabalho, em vez de fazer tudo à mão.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply build the lever",
+        "/principle-build-the-lever",
+        "escreve o script em vez de fazer na mão"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode"
+      ],
+      "examples": [
+        {
+          "title": "Codemod em vez de quarenta edições",
+          "context": "formatMoney virou formatBRL e há 40 chamadas espalhadas por cinco arquivos.",
+          "steps": [
+            "Troca a primeira chamada à mão e confirma que o projeto compila",
+            "Escreve o codemod que migra todas as chamadas restantes",
+            "Roda o codemod de novo sobre a primeira unidade: nada muda"
+          ],
+          "result": "O codemod entra no diff: o revisor pode rodar e repetir o trabalho."
+        },
+        {
+          "title": "Gerador para os cabeçalhos das skills",
+          "context": "Cada SKILL.md do plugin precisa do mesmo cabeçalho YAML de nome e descrição.",
+          "steps": [
+            "Escreve o gerador que monta o cabeçalho de cada SKILL.md",
+            "Roda o gerador e compara o resultado com o arquivo feito à mão",
+            "Commita o gerador junto com a primeira leva de arquivos"
+          ],
+          "result": "A ferramenta fica no repositório, e repetir o trabalho não repete o esforço."
+        }
+      ]
+    },
+    "principle-encode-lessons-in-structure": {
+      "summary": "Transforma a lição recorrente em lint, flag ou check, não em mais texto.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply encode lessons in structure",
+        "/principle-encode-lessons-in-structure",
+        "transforma a regra em lint"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode",
+        "figure-it-out",
+        "no-prose",
+        "show-me-your-work"
+      ],
+      "examples": [
+        {
+          "title": "A regra que vira lint",
+          "context": "Toda semana alguém esquece de validar o corpo da requisição antes de gravar.",
+          "steps": [
+            "Escreve a regra no lint do projeto, com mensagem que nomeia o erro",
+            "Roda o lint num arquivo que viola a regra e vê o erro aparecer",
+            "Apaga do README a instrução que a regra agora garante sozinha"
+          ],
+          "result": "A lição sai do texto e vira gate: quem não leu o README também não escapa."
+        },
+        {
+          "title": "Correção recorrente vira check",
+          "context": "O sempre esquecido é fechar a conexão do banco no fim do script de migração.",
+          "steps": [
+            "Cria o check que falha quando a conexão fica aberta no fim do script",
+            "Liga o check na pipeline, para travar o merge quando ele falhar",
+            "Deixa a instrução escrita só como nota para quem lê o código"
+          ],
+          "result": "O erro que se repetia vira uma máquina que falha sozinha, não um aviso."
+        }
+      ]
+    },
+    "principle-guard-the-context-window": {
+      "summary": "Manda trabalho pesado para subagentes e mantém só o resumo na conversa principal.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply guard the context window",
+        "/principle-guard-the-context-window",
+        "resume o que for grande"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode"
+      ],
+      "examples": [
+        {
+          "title": "O log gigante que apaga o plano",
+          "context": "O build despeja 40 MB de log na conversa e o agente perde o plano do trabalho.",
+          "steps": [
+            "Manda o log para um subagente e pede só o resumo dos erros",
+            "Na conversa principal, guarda o resumo e o caminho do log completo",
+            "Limita cada fase a dez arquivos, com orçamento de turnos definido"
+          ],
+          "result": "A conversa carrega o resumo; o peso da análise fica fora dela."
+        },
+        {
+          "title": "Leitura em leque, sem inchar a janela",
+          "context": "Varrer 30 arquivos atrás de usos de uma API não cabe na conversa principal.",
+          "steps": [
+            "Divide a varredura em leques de oito arquivos e distribui entre subagentes",
+            "Pede a cada um um veredito por arquivo, não o conteúdo inteiro",
+            "Consolida no contexto principal só os achados confirmados"
+          ],
+          "result": "O contexto recebe vereditos curtos, não o peso bruto da varredura."
+        }
+      ]
+    },
+    "principle-make-operations-idempotent": {
+      "summary": "Faz cada operação convergir ao mesmo estado, mesmo depois de queda e retry.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply make operations idempotent",
+        "/principle-make-operations-idempotent",
+        "roda duas vezes, mesmo resultado"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode"
+      ],
+      "examples": [
+        {
+          "title": "Job que pode morrer no meio",
+          "context": "O worker marca status processando e às vezes morre antes de terminar o lote.",
+          "steps": [
+            "No início, lê o estado atual e compara com o que o job precisa fazer",
+            "Reclama jobs com processando mais velho que o timeout configurado",
+            "Grava o resultado num arquivo temporário e renomeia no final"
+          ],
+          "result": "Rodar de novo não duplica trabalho: ele retoma exatamente de onde parou."
+        },
+        {
+          "title": "E-mail que não sai duas vezes",
+          "context": "O script reenvia a cobrança e a rede cai no meio do envio, sem resposta.",
+          "steps": [
+            "Registra o id da mensagem no arquivo de estado antes de enviar",
+            "Antes de reenviar, checa se aquele id já foi confirmado",
+            "Deixa o registro pendente como vencido quando o envio não foi confirmado"
+          ],
+          "result": "A operação converge ao mesmo estado depois de queda e de nova tentativa."
+        }
+      ]
+    },
+    "principle-separate-before-serializing-shared-state": {
+      "summary": "Elimina o compartilhamento antes de serializar o acesso a arquivos e chaves.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply separate before serializing shared state",
+        "/principle-separate-before-serializing-shared-state",
+        "separa antes de serializar"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode",
+        "arena",
+        "figure-it-out"
+      ],
+      "examples": [
+        {
+          "title": "Dois agentes, um state.json",
+          "context": "Dois agentes gravam ao mesmo tempo em state.json e um apaga o campo do outro.",
+          "steps": [
+            "Dá a cada agente seu próprio arquivo de estado, em diretório separado",
+            "Faz a leitura juntar os dois, sem ninguém escrever no mesmo arquivo",
+            "Só quando o mesmo destino é invariante real, usa lockfile ou fase sequencial"
+          ],
+          "result": "O conflito some antes de virar fila de espera: cada um escreve no seu lugar."
+        },
+        {
+          "title": "Branch por agente em vez de lock",
+          "context": "Duas frentes mexem no mesmo repositório e disputam a branch main ao mesmo tempo.",
+          "steps": [
+            "Cada agente recebe a sua branch e o seu próprio diretório de trabalho",
+            "Ninguém faz push direto na branch que a outra frente está editando",
+            "A integração acontece na leitura, no fim, com um merge explícito"
+          ],
+          "result": "Serializar acesso é último recurso; separar o destino resolve quase tudo."
+        }
+      ]
+    },
+    "principle-migrate-callers-then-delete-legacy-apis": {
+      "summary": "Migrar os chamadores e apaga a API antiga na mesma onda, sem camada de compatibilidade.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply migrate callers then delete legacy apis",
+        "/principle-migrate-callers-then-delete-legacy-apis",
+        "migra e apaga junto"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode"
+      ],
+      "examples": [
+        {
+          "title": "Troca de API sem camada de compatibilidade",
+          "context": "getUser(id) vira findUser(id) e a função antiga ainda tem doze chamadores.",
+          "steps": [
+            "Atualiza os doze chamadores para a nova assinatura",
+            "Apaga getUser e a flag USE_LEGACY_USER no mesmo commit",
+            "Reescreve os testes para o contrato novo e apaga os do contrato antigo"
+          ],
+          "result": "Sem camada de compatibilidade sobra um caminho só, e nada fica com prazo vencido."
+        },
+        {
+          "title": "Teste que protegia o código antigo",
+          "context": "Um teste fixa a ordem das chamadas internas de formatMoney, detalhe privado.",
+          "steps": [
+            "Identifica o teste que só protege detalhes internos da implementação antiga",
+            "Substitui por um teste sobre o valor devolvido pela função pública",
+            "Apaga o teste do detalhe interno junto com a API que ele protegia"
+          ],
+          "result": "Os testes passam a garantir o contrato, e o refactor não fica preso no lugar."
+        }
+      ]
+    },
+    "principle-outcome-oriented-execution": {
+      "summary": "Converge para a arquitetura alvo em vez de preservar estados intermediários com gambiarra.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply outcome oriented execution",
+        "/principle-outcome-oriented-execution",
+        "vai ao estado final"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode"
+      ],
+      "examples": [
+        {
+          "title": "Reescrita de auth sem caminho duplo",
+          "context": "Trocar sessão em cookie por token parece mais seguro com os dois sistemas vivos.",
+          "steps": [
+            "Declara a fase: a sessão antiga sai inteira, o token entra no mesmo lote",
+            "Aceita a quebra intermediária, planejada e reversível, dentro da fase",
+            "No fim da fase, roda typecheck e os testes de runtime do destino"
+          ],
+          "result": "O sistema chega inteiro ao estado final, sem compatibilidade que vira dívida."
+        },
+        {
+          "title": "Migração com fases declaradas",
+          "context": "Migrar as colunas de orders para orders_v2 pode ser feita aos poucos, sem fim.",
+          "steps": [
+            "Fixa a fase: cada commit leva a tabela inteira ao schema novo",
+            "Mantém o check de leitura apenas nas áreas que estão sendo tocadas",
+            "Fecha a fase com verificação estática e de runtime do schema novo"
+          ],
+          "result": "Nada fica pela metade: cada fase entrega um estado verificável."
+        }
+      ]
+    },
+    "principle-boundary-discipline": {
+      "summary": "Valida só nas bordas do sistema e mantém a lógica de negócio em funções puras.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply boundary discipline",
+        "/principle-boundary-discipline",
+        "valida na borda, não no miolo"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode",
+        "typescript-best-practices"
+      ],
+      "examples": [
+        {
+          "title": "Valida na borda, confia no miolo",
+          "context": "A função totalPedido checa if (!pedido) return 0 em três lugares do meio.",
+          "steps": [
+            "Valida e converte o JSON do webhook uma vez, na entrada do sistema",
+            "Tira as checagens internas: o tipo do pedido já garante a forma",
+            "Deixa o cálculo do total em função pura, sem depender do framework"
+          ],
+          "result": "As guardas ficam na entrada e o miolo volta a ser lógica legível."
+        },
+        {
+          "title": "Tipo do framework fora da API pública",
+          "context": "A função pública criarPedido devolve o objeto Request do Express inteiro.",
+          "steps": [
+            "Mapeia o request para um tipo do domínio dentro do handler",
+            "Faz a função pública devolver só o tipo do domínio",
+            "Testa a lógica do pedido chamando a função pura, sem HTTP"
+          ],
+          "result": "A borda conhece o framework; o resto do código só conhece o domínio."
+        }
+      ]
+    },
+    "principle-explain-the-number": {
+      "summary": "Antes de medir ou reportar, descobre o que limita o número e descarta o que ele mede.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply explain the number",
+        "/principle-explain-the-number",
+        "por que esse número é esse?"
+      ],
+      "calls": [
+        "benchmark-checklist"
+      ],
+      "calledBy": [
+        "poteto-mode"
+      ],
+      "examples": [
+        {
+          "title": "Speedup que ninguém explica",
+          "context": "O agente mede que a nova consulta de busca ficou quatro vezes mais rápida.",
+          "steps": [
+            "Escreve antes a decisão: qual resultado mudaria o rumo e qual é o ruído",
+            "Roda o suficiente para medir a dispersão e ver a diferença sumir",
+            "Mostra o contador que limita o resultado, não a leitura do código"
+          ],
+          "result": "O número vem com execuções, dispersão e limitador, ou não vira conclusão."
+        },
+        {
+          "title": "O número que media outra coisa",
+          "context": "A latência caiu, mas parte das requisições nem chegou ao caminho novo.",
+          "steps": [
+            "Lista o mais que o número pode medir: erro, cache, caminho não usado",
+            "Descarta cada hipótese com evidência da própria execução",
+            "Ao reportar, anexa contagem de execuções, dispersão e limitador"
+          ],
+          "result": "Sem isso o relatório mede a coisa errada e aponta o culpado errado."
+        }
+      ]
+    },
+    "principle-test-behavior-not-implementation": {
+      "summary": "Testa o que o usuário do código consegue observar, e não os detalhes internos.",
+      "group": "principio",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "apply test behavior not implementation",
+        "/principle-test-behavior-not-implementation",
+        "testa comportamento observável"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-mode"
+      ],
+      "examples": [
+        {
+          "title": "Teste que sobrevive ao refactor",
+          "context": "O teste chama o helper privado formatarValor e quebra quando o interno muda.",
+          "steps": [
+            "Move o teste para a função pública e passa uma entrada concreta",
+            "Deriva o valor esperado do requisito, não do código sob teste",
+            "Troca a implementação por dentro e confirma que o teste segue verde"
+          ],
+          "result": "O teste deixa de grudar no detalhe e passa a prender só o comportamento."
+        },
+        {
+          "title": "Asserção frouxa que não prova nada",
+          "context": "O teste afirma expect(resultado).toBeTruthy() sobre um valor de verdade qualquer.",
+          "steps": [
+            "Fecha a asserção com o valor exato que o requisito determina",
+            "Quebra o comportamento de propósito e confirma que o teste falha",
+            "Afirma o tipo de erro que o chamador trata, não o texto da mensagem"
+          ],
+          "result": "A asserção volta a ter dentes: o defeito quebrado derruba o teste."
+        }
+      ]
+    },
+    "poteto-mode": {
+      "summary": "Estilo de trabalho do poteto: respostas curtas, subagentes, texto limpo e trabalho verificado.",
+      "group": "modo",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Depende da Task do Cursor, do subagente poteto-agent, de slugs nomeados e do cursor-team-kit.",
+        "Task tool com subagent_type poteto-agent",
+        "modelos nomeados (opus 5.5, fable 5.2, gemini 4 neon)",
+        "~/.cursor/rules/pstack-models.mdc",
+        "/deslop do cursor-team-kit",
+        "control-ui e control-cli do cursor-team-kit",
+        "Custom Mode (Option+Enter)"
+      ],
+      "triggers": [
+        "/poteto-mode",
+        "poteto-mode this task",
+        "trabalhe no estilo poteto"
+      ],
+      "calls": [
+        "architect",
+        "swarm",
+        "arena",
+        "interrogate",
+        "unslop",
+        "technical-writing",
+        "no-comments",
+        "benchmark-checklist",
+        "show-me-your-work",
+        "figure-it-out",
+        "principle-attack-the-premise",
+        "principle-boundary-discipline",
+        "principle-build-the-lever",
+        "principle-encode-lessons-in-structure",
+        "principle-exhaust-the-design-space",
+        "principle-experience-first",
+        "principle-explain-the-number",
+        "principle-fix-root-causes",
+        "principle-foundational-thinking",
+        "principle-guard-the-context-window",
+        "principle-laziness-protocol",
+        "principle-make-operations-idempotent",
+        "principle-migrate-callers-then-delete-legacy-apis",
+        "principle-minimize-reader-load",
+        "principle-model-the-domain",
+        "principle-never-block-on-the-human",
+        "principle-outcome-oriented-execution",
+        "principle-prove-it-works",
+        "principle-redesign-from-first-principles",
+        "principle-separate-before-serializing-shared-state",
+        "principle-sequence-verifiable-units",
+        "principle-subtract-before-you-add",
+        "principle-test-behavior-not-implementation",
+        "principle-type-system-discipline"
+      ],
+      "calledBy": [
+        "automate-me",
+        "arena",
+        "figure-it-out",
+        "no-comments",
+        "no-prose",
+        "poteto-help",
+        "recall",
+        "show-me-your-work",
+        "swarm"
+      ],
+      "examples": [
+        {
+          "title": "Deploy quebrou o login: o playbook Bug fix assume",
+          "context": "O login falha depois do deploy das 14h. Você pede a correção e o poteto-mode escolhe o playbook Bug fix.",
+          "steps": [
+            "Copia os passos do playbook Bug fix para a lista e reproduz o bug",
+            "Investiga com evidência de runtime, não com hipótese, e só então mexe no código",
+            "Verifica na mesma superfície e cola a saída do repro, sem enfeite"
+          ],
+          "result": "O bug fica corrigido com repro verificável. A parte de subagente poteto-agent não roda fora do Cursor."
+        },
+        {
+          "title": "Resumo de três telas no estilo poteto",
+          "context": "Você pede um resumo de três telas. A resposta vem com frase longa, travessão e texto de manual.",
+          "steps": [
+            "Reescreve em frases curtas e declarativas, sem travessão e sem dois-pontos",
+            "Nomeia o princípio que moldou cada escolha e só cita os que leu nesta sessão",
+            "Abre com o que muda para você e rotula cada afirmação como medida ou palpite"
+          ],
+          "result": "O resumo fica curto, cada frase com evidência ou rótulo, e nenhuma checagem sobra para você."
+        }
+      ]
+    },
+    "poteto-help": {
+      "summary": "Guia o usuário pelo pstack: setup, escolha de skill, playbook e princípio.",
+      "group": "meta",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Indica /add-plugin, Custom Mode, /loop e ~/.cursor/rules, todos do Cursor.",
+        "/add-plugin pstack",
+        "Custom Mode do Cursor",
+        "/loop do Cursor",
+        "~/.cursor/rules/pstack-models.mdc",
+        "/create-skill"
+      ],
+      "triggers": [
+        "/poteto-help",
+        "qual skill eu uso para revisar?",
+        "como configuro o pstack?"
+      ],
+      "calls": [
+        "poteto-mode",
+        "setup-pstack",
+        "create-verification-skill",
+        "create-formal-verification-skill",
+        "maintain-verification-skill",
+        "maintain-formal-verification-skill",
+        "automate-me",
+        "reflect",
+        "figure-it-out",
+        "in-your-own-words",
+        "sharpen",
+        "reframe",
+        "how",
+        "why",
+        "teach",
+        "recall",
+        "ketchup",
+        "ketchup-video",
+        "blast-radius",
+        "architect",
+        "arena",
+        "swarm",
+        "interrogate",
+        "tdd",
+        "typescript-best-practices",
+        "no-comments",
+        "unslop",
+        "technical-writing",
+        "bro",
+        "statechart",
+        "benchmark-checklist",
+        "show-me-your-work",
+        "correct",
+        "no-prose",
+        "make-bot-ui"
+      ],
+      "calledBy": [],
+      "examples": [
+        {
+          "title": "Qual skill do pstack revisa um PR?",
+          "context": "Você pergunta qual skill usar para revisar um PR e quer um comando, não um texto.",
+          "steps": [
+            "Lê a tabela do poteto-help e responde: /blast-radius para o que sai do diff",
+            "Dá um prompt de exemplo em bloco de código, de references/recipes.md",
+            "Liga o arquivo de origem no repositório público, já que o local não abre"
+          ],
+          "result": "Você sai com um prompt pronto e o link da fonte. A ajuda entrega o comando e não inicia o trabalho."
+        },
+        {
+          "title": "Como provamos que a mudança no app funciona",
+          "context": "Você pergunta como provar a mudança no app e o projeto não tem nenhuma skill de verificação.",
+          "steps": [
+            "Detecta que não existe verify-* no projeto e aponta /create-verification-skill",
+            "Confere se falta verificação formal e sugere /create-formal-verification-skill",
+            "Oferece /setup-pstack junto, porque sem regra de modelos todo papel usa o padrão"
+          ],
+          "result": "Você sabe qual skill criar primeiro. O /setup-pstack grava em ~/.cursor/rules/, que o MCode não lê."
+        }
+      ]
+    },
+    "setup-pstack": {
+      "summary": "Define qual modelo cada papel do pstack usa e com que orçamento de raciocínio.",
+      "group": "automacao",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Escreve ~/.cursor/rules/pstack-models.mdc e valida slugs de modelo que o MCode não tem.",
+        "~/.cursor/rules/pstack-models.mdc",
+        "detecção de slugs de modelo do Cursor",
+        "AskQuestion"
+      ],
+      "triggers": [
+        "/setup-pstack",
+        "configure pstack models",
+        "pstack budget"
+      ],
+      "calls": [
+        "arena",
+        "create-verification-skill",
+        "create-formal-verification-skill"
+      ],
+      "calledBy": [
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Escolher o orçamento de raciocínio de cada papel",
+          "context": "Você quer saber quanto o pstack gasta por papel: código, painel de revisão e trabalho mecânico.",
+          "steps": [
+            "Escolhe entre large, medium e small, cada um com um degrau de raciocínio",
+            "Aplica o degrau em cada papel da tabela, sem passar ninguém acima de xhigh",
+            "Mostra os papéis com o modelo e marca o que ainda precisa de escolha sua"
+          ],
+          "result": "Você sai com a tabela de papéis. No MCode, a regra em ~/.cursor/rules/ não é lida: fica plano."
+        },
+        {
+          "title": "Corrigir uma regra antiga com slugs obsoletos",
+          "context": "Sua pstack-models.mdc veio de uma versão antiga: traz '# budget: unlimited' e painel com gemini-4-neon-high.",
+          "steps": [
+            "Troca '# budget: unlimited' por large, porque nenhum papel corre acima de xhigh",
+            "Muda gemini-4-neon-high para gemini-4-neon-xhigh nos papéis de painel",
+            "Remove linhas de papéis aposentados e diz ao usuário quais valores trocou"
+          ],
+          "result": "A regra volta ao formato atual e você sabe exatamente o que mudou dentro do seu arquivo."
+        }
+      ]
+    },
+    "automate-me": {
+      "summary": "Transforma seu jeito de trabalhar numa skill pessoal em modo, minerando conversas antigas.",
+      "group": "modo",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Usa AskQuestion e create-skill do Cursor e grava em .cursor/skills, caminho que o MCode não lê.",
+        "AskQuestion",
+        "create-skill do Cursor",
+        ".cursor/skills/",
+        "~/.cursor/skills/"
+      ],
+      "triggers": [
+        "automate me",
+        "crie meu skill de modo",
+        "capture meu jeito de trabalhar"
+      ],
+      "calls": [
+        "unslop",
+        "poteto-mode"
+      ],
+      "calledBy": [
+        "poteto-help",
+        "recall"
+      ],
+      "examples": [
+        {
+          "title": "Seu jeito de virar uma skill de modo",
+          "context": "Você quer um modo próprio: como pede, como verifica e o que considera pronto.",
+          "steps": [
+            "Mina os transcripts do workspace em fatias e cruza os achados entre elas",
+            "Só promove o que apareceu em duas fatias e pergunta o resto por múltipla escolha",
+            "Agrupa em seções curtas e mantém seção só onde existe regra sua de verdade"
+          ],
+          "result": "O rascunho do seu modo nasce do seu histórico, não de palpite. No MCode, .cursor/skills/ não registra a skill."
+        },
+        {
+          "title": "Preferência dita uma vez só não vira regra",
+          "context": "Numa transcrição você pede tabelas uma única vez. O automate-me precisa decidir se isso é preferência.",
+          "steps": [
+            "Descarta a preferência porque apareceu uma vez só e pode ser ruído de contexto",
+            "Não copia conteúdo de outra skill: referencia o caminho do arquivo",
+            "Mostra o rascunho e itera até soar como você, sem virar manual"
+          ],
+          "result": "A skill final guarda só o que se repete no seu jeito de trabalhar, e você aprova antes de publicar."
+        }
+      ]
+    },
+    "reflect": {
+      "summary": "Mina a conversa por aprendizados duráveis e aponta edições concretas em skills existentes.",
+      "group": "automacao",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Edita skills em .cursor/skills e ~/.cursor/skills, que o MCode não usa como destino.",
+        ".cursor/skills/",
+        "~/.cursor/skills/",
+        "plugins/cache/"
+      ],
+      "triggers": [
+        "/reflect",
+        "captura o que aprendemos",
+        "transforma a sessão em skill"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Sessão longa vira edição em skill existente",
+          "context": "Na sessão você corrigiu o agente três vezes: ele rodou teste unitário em vez do app real.",
+          "steps": [
+            "Varre a transcrição e separa correção sua, comando descoberto e checagem pulada",
+            "Mantém só o que vale em seis meses e muda o comportamento de um agente futuro",
+            "Mostra Aceito, Rejeitado e Backlog com o destino, e espera sua aprovação"
+          ],
+          "result": "Você aprova edições de skill em vez de repassar a mesma instrução. Nada é editado antes da sua resposta."
+        },
+        {
+          "title": "O que vira checagem de máquina e não texto",
+          "context": "O mesmo erro de formatação aparece toda semana, sempre em arquivo .md do diretório docs/.",
+          "steps": [
+            "Descarta detalhe que deriva, como SHA e número de versão, do que entra na skill",
+            "Manda para o backlog o que um lint ou um script consegue garantir sozinho",
+            "Nunca edita skill em plugins/cache/ e nunca abre PR por conta própria"
+          ],
+          "result": "A skill guarda o aprendizado durável e o resto vira checagem automática, sem texto que ninguém cumpre."
+        }
+      ]
+    },
+    "correct": {
+      "summary": "Acha os erros que os agentes repetem no repo e torna cada um impossível de novo.",
+      "group": "meta",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "/correct",
+        "vocês erram sempre isso",
+        "fixa esse erro recorrente"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Agentes copiam o helper antigo e o import quebra",
+          "context": "Dois agentes já importaram o helper legacy que você apagou no módulo de cobrança.",
+          "steps": [
+            "Lê commits, reverts e comentários de review para achar a classe do erro",
+            "Apaga o caminho antigo e esconde o interno, para o import errado falhar",
+            "Prova que a checagem nova falha reproduzindo um erro real do passado"
+          ],
+          "result": "O próximo agente não tem mais o caminho errado disponível, e a regra do repo não depende de memória."
+        },
+        {
+          "title": "Regra que ninguém cumpre vira lint com nome do conserto",
+          "context": "A regra do AGENTS.md diz para nunca editar a lista de features na mão, e ela é ignorada todo sprint.",
+          "steps": [
+            "Conta a regra como existente sem nada que a garanta: é repetição, não estilo",
+            "Cria um lint cuja mensagem aponte o arquivo e a função a usar",
+            "Anota na tabela de regras cada uma ao lado do que a faz ser cumprida"
+          ],
+          "result": "A regra deixa de depender de o agente lembrar e passa a falhar sozinha, com o conserto no texto do erro."
+        }
+      ]
+    },
+    "sharpen": {
+      "summary": "Aprofunda a tarefa em vez de aumentá-la e reescreve o prompt.",
+      "group": "explicacao",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "/sharpen",
+        "aprofunda esse pedido",
+        "reescreve o prompt melhor"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Upload de vídeo vira decisão medida, não escopo maior",
+          "context": "Seu pedido é criar um endpoint de upload de vídeo. O sharpen não aumenta o escopo, aprofunda.",
+          "steps": [
+            "Diz o que um profissional da área faria aqui e que você não está pedindo",
+            "Aponta o material mais cru: os logs do caminho de upload e o contrato da API",
+            "Reescreve o prompt pedindo protótipo e recomendação pelo que foi observado"
+          ],
+          "result": "O prompt reescrito faz o agente decidir com experimento, e deixa com você a escolha de produto."
+        },
+        {
+          "title": "Refatorar checkout vira mapear os estados antes",
+          "context": "Seu pedido é refatorar o componente de checkout. O sharpen troca tamanho por profundidade.",
+          "steps": [
+            "Nomeia o material mais cru: os eventos de analytics e os tickets de suporte",
+            "Nomeia o método: mapear a máquina de estados e provar cada transição",
+            "Diz o que mostra o resultado certo sem você: quem não escreveu o código"
+          ],
+          "result": "O prompt passa a exigir evidência externa, e o agente entrega o mapa de estados, não só o código novo."
+        }
+      ]
+    },
+    "create-verification-skill": {
+      "summary": "Gera uma skill que dirige o app como o usuário, para provar comportamento de verdade.",
+      "group": "verificacao",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Grava a skill gerada em .cursor/skills/verify-<app>/, caminho que o MCode não registra.",
+        ".cursor/skills/verify-<app>/"
+      ],
+      "triggers": [
+        "/create-verification-skill",
+        "make a control skill for this repo",
+        "como provamos que o app funciona?"
+      ],
+      "calls": [
+        "maintain-verification-skill"
+      ],
+      "calledBy": [
+        "setup-pstack",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Gerar a skill que dirige o app como o usuário",
+          "context": "Seu repo é uma CLI de deploy e ninguém tem um jeito roteirizado de provar que ela funciona.",
+          "steps": [
+            "Entrevista o repo: superfície, comando de start, como dirigir, o que capturar",
+            "Escreve Launch, Doctor, Drive, Evidence, Cleanup e Helpers do repo real",
+            "Semeia o mapa de features com um arquivo por feature e os quatro H2 do modelo"
+          ],
+          "result": "Resta um roteiro de prova para agente novo no app. No MCode, .cursor/skills/ não registra a skill."
+        },
+        {
+          "title": "Provar a skill gerada rodando ela uma vez",
+          "context": "A skill verify-deploy foi gerada. Ela nunca rodou, então ainda é rascunho, não entrega.",
+          "steps": [
+            "Roda o fluxo inteiro: subir a app, o doctor e dirigir uma feature do mapa",
+            "Captura a evidência no lugar nomeado e roda o cleanup depois do uso",
+            "Confere que a evidência continua lá depois do cleanup e conserta o que falhou"
+          ],
+          "result": "Você recebe uma skill testada de ponta a ponta, com a prova de que a evidência sobrevive à limpeza."
+        }
+      ]
+    },
+    "maintain-verification-skill": {
+      "summary": "Audita a skill de verificação e o mapa de features, corrigindo o que está obsoleto.",
+      "group": "verificacao",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Procura a skill em .cursor/skills/verify-*/, que o MCode não cria nem lê.",
+        ".cursor/skills/verify-*/"
+      ],
+      "triggers": [
+        "/maintain-verification-skill",
+        "audit the verify skill"
+      ],
+      "calls": [
+        "create-verification-skill"
+      ],
+      "calledBy": [
+        "create-verification-skill",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Mapa de features desatualizado depois do redesign",
+          "context": "O mapa ainda diz que há um botão Copiar na tela de cobrança, mas o código tirou ele.",
+          "steps": [
+            "Um leitor por feature explica o funcionamento atual a partir do código",
+            "Separa em três categorias: drift de doc, buraco no harness e defeito de produto",
+            "Corrige o arquivo do mapa, mas registra o defeito sem mexer no código do produto"
+          ],
+          "result": "O mapa volta a descrever o app e o defeito fica reportado, sem bug escondido dentro da documentação."
+        },
+        {
+          "title": "A passagem ao vivo não pode comer a prova",
+          "context": "A skill verify-dashboard tem cinco features. A auditoria precisa exercitar todas ao vivo.",
+          "steps": [
+            "Roda o doctor antes do primeiro drive e depois de qualquer drive que falhou",
+            "Exercita cada feature ao menos uma vez e confere a evidência no lugar nomeado",
+            "Limpa o que a passagem criou, deixando a evidência viva e sem processo sobrando"
+          ],
+          "result": "A auditoria fecha como clean, changed ou blocked, com a cobertura honesta de cada feature."
+        }
+      ]
+    },
+    "create-formal-verification-skill": {
+      "summary": "Gera uma skill que prova formalmente a propriedade mais crítica do repo.",
+      "group": "verificacao",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Precisa de toolchain externa (TLC com Java via mise, ou Lean 4) para rodar a verificação."
+      ],
+      "triggers": [
+        "/create-formal-verification-skill",
+        "model-check this race",
+        "prove this invariant"
+      ],
+      "calls": [
+        "statechart",
+        "maintain-formal-verification-skill"
+      ],
+      "calledBy": [
+        "setup-pstack",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Duas workers pegam o mesmo job",
+          "context": "Um worker de retry pode reprocessar o mesmo job ao mesmo tempo e a fila cobra duas vezes.",
+          "steps": [
+            "Escolhe o model checker, porque a pergunta é ordem de eventos, não valor",
+            "Escreve a propriedade: nunca dois workers seguram o mesmo lease ao mesmo tempo",
+            "Prova a verificação falhando numa alteração descartável que quebra a regra"
+          ],
+          "result": "A propriedade fica checada de verdade. O TLC exige Java e mise na primeira execução, com rede."
+        },
+        {
+          "title": "Parser sem checagem de índice: a ferramenta decide",
+          "context": "Um parser de configuração lê um índice de array depois de validar só o tamanho da entrada.",
+          "steps": [
+            "Escolhe o verificador que roda no próprio código, não um modelo da função",
+            "Sem verificador na linguagem, diz isso e testa o código com entradas geradas",
+            "Registra os arquivos cobertos e o commit em que a verificação foi confirmada"
+          ],
+          "result": "Você sabe o que está provado, com que limites, e qual commit a próxima pessoa precisa revalidar."
+        }
+      ]
+    },
+    "maintain-formal-verification-skill": {
+      "summary": "Realinha a verificação formal com o código atual e separa drift de bug.",
+      "group": "verificacao",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Roda verificadores externos (TLC, Lean 4) que precisam de Java, mise e toolchain Lean."
+      ],
+      "triggers": [
+        "/maintain-formal-verification-skill",
+        "is the model still true to the code"
+      ],
+      "calls": [
+        "create-formal-verification-skill"
+      ],
+      "calledBy": [
+        "create-formal-verification-skill",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Função coberta foi renomeada e dividida",
+          "context": "Depois do commit registrado no modelo, a função de lease virou duas e mudou de arquivo.",
+          "steps": [
+            "Roda a verificação como ela está e lê todo commit que tocou o código coberto",
+            "Atualiza o modelo a partir do código novo, sem moldá-lo pelo resultado",
+            "Quebra o código novo de propósito para provar que a checagem ainda falha"
+          ],
+          "result": "A verificação volta a descrever o código e ainda tem capacidade de falhar, então o pass vale."
+        },
+        {
+          "title": "Falhou: é bug do código ou drift da verificação",
+          "context": "Depois da atualização, o modelo falha numa propriedade que antes passava.",
+          "steps": [
+            "Roda o contraexemplo passo a passo contra o código real",
+            "Se algum passo não pode acontecer, corrige a verificação e diz o que errou",
+            "Se todos os passos podem acontecer, reporta como bug e nomeia o commit culpado"
+          ],
+          "result": "Você recebe um veredito claro: a falha antiga era drift, ou o código quebrou a promessa."
+        }
+      ]
+    },
+    "statechart": {
+      "summary": "Checa um modelo TLA+ ou prova em Lean 4 e desenha o resultado em Mermaid.",
+      "group": "design",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Precisa de Node 22+, mise, Java para o TLC, Lean 4 v4.34.1 e npm pele; nada disso vem pronto."
+      ],
+      "triggers": [
+        "/statechart",
+        "desenha o modelo TLA+",
+        "mostra a prova em Lean"
+      ],
+      "calls": [],
+      "calledBy": [
+        "create-formal-verification-skill",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Modelo TLA+ do pagamento com regra de uma cobrança",
+          "context": "Você tem um spec TLA+ do fluxo de pagamento e quer ver onde a cobrança pode duplicar.",
+          "steps": [
+            "Roda o script statechart no spec, com --out apontando para pasta nova e vazia",
+            "Escreve um módulo de view com state() e step() nas suas palavras de operador",
+            "Lê o report.md e pega o caminho mais curto que quebra a regra"
+          ],
+          "result": "O chart.mmd sai em Mermaid com o caminho do bug. Precisa de Node 22, Java e mise para o TLC."
+        },
+        {
+          "title": "Prova em Lean 4 vira grafo de lemas e árvore de passos",
+          "context": "Você tem um arquivo .lean com um theorem e quer entender onde a prova não fecha.",
+          "steps": [
+            "Roda o script no .lean apontando o theorem e salvando em um --out novo",
+            "Lê lemmas.mmd como dependência entre lemas e proof.mmd como a árvore de passos",
+            "Confere o veredito no report.md: exit 1 é achado, exit 0 é prova fechada"
+          ],
+          "result": "Você vê os lemas que sustentam a prova, os gaps em aberto e a lista de axiomas usada."
+        }
+      ]
+    },
+    "benchmark-checklist": {
+      "summary": "Confere um número de performance antes de reportar: limite, ajuste, erros e repetibilidade.",
+      "group": "verificacao",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Exige uptime, nproc, top e strace, que não existem no Windows nativo."
+      ],
+      "triggers": [
+        "/benchmark-checklist",
+        "valide esse speedup",
+        "esse número de performance é confiável?"
+      ],
+      "calls": [],
+      "calledBy": [
+        "principle-explain-the-number",
+        "poteto-mode",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "PR afirma export 30% mais rápido: qual é o limite",
+          "context": "O PR diz que a exportação ficou 30% mais rápida no p50 com 60 mil linhas.",
+          "steps": [
+            "Escreve a frase que você vai reportar e lê o script de medição antes de rodar",
+            "Nomeia o limite real com um perfil em execução separada, fora do número do PR",
+            "Faz a conta: um passo de 10% do run deixa o run no máximo uns 11% mais rápido"
+          ],
+          "result": "O número só sai com limite, faixa e evidência. No Windows nativo, uptime e strace não existem."
+        },
+        {
+          "title": "Rodar cinco vezes alternando e checar o trabalho",
+          "context": "O benchmark rodou uma vez só e melhorou 8%. O time quer publicar assim.",
+          "steps": [
+            "Roda cada lado pelo menos 5 vezes alternando e reporta mediana e faixa",
+            "Confirma que o trabalho rodou dentro da região medida, contando erros e falhas",
+            "Marca inconclusivo se um lado rodou sem ajuste ou se faltou checar os erros"
+          ],
+          "result": "A publicação leva runs, faixa e limite. Se a diferença é menor que a variação, não há ganho."
+        }
+      ]
+    },
+    "tdd": {
+      "summary": "Corrige bug com teste que falha antes e passa depois, quando o teste é barato.",
+      "group": "codigo",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "/tdd",
+        "escreve o teste que falha primeiro",
+        "teste de regressão"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Total do carrinho perde um centavo",
+          "context": "Com quantidade 3, o total em centavos fica errado porque a divisão inteira corta o resto.",
+          "steps": [
+            "Escreve o teste de parsePrice com quantidade 3 e o total esperado",
+            "Roda o teste antes da correção e confirma que ele falha pelo motivo certo",
+            "Corrige o cálculo e roda o teste de regressão de novo, agora passando"
+          ],
+          "result": "O bug fica preso pelo teste e não volta na próxima mudança no cálculo do preço."
+        },
+        {
+          "title": "Bug que só aparece no navegador: sem teste novo",
+          "context": "O carrinho esvazia sozinho no Safari. Montar um teste exigiria infra de browser pesada.",
+          "steps": [
+            "Reconhece que o caminho de teste é caro e não inventa teste para o ritual",
+            "Usa o repro executável mais próximo: um script Playwright que repete o fluxo",
+            "Reporta o check que falhou antes e passou depois, em vez de só dizer que testou"
+          ],
+          "result": "Você recebe a evidência do comportamento, sem um teste frágil que seria apagado depois."
+        }
+      ]
+    },
+    "blast-radius": {
+      "summary": "Descobre o que uma mudança pode quebrar fora do diff e prova o fato que a torna segura.",
+      "group": "revisao",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "blast radius de X",
+        "what could this break",
+        "o que essa mudança quebra?"
+      ],
+      "calls": [
+        "how",
+        "why",
+        "arena",
+        "unslop"
+      ],
+      "calledBy": [
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Cache evictado agora pode apagar entrada viva",
+          "context": "O diff mexe em evictExpired no cache e você não sabe o que isso quebra fora do arquivo.",
+          "steps": [
+            "Acha o fato de segurança: essa chamada só remove entradas que já estão mortas",
+            "Lê o código da biblioteca na versão fixada, não só o nome do símbolo",
+            "Escreve um script que chama a função real e falha alto se o fato for falso"
+          ],
+          "result": "O relatório sai com o fato provado por execução, os riscos confirmados e o que foi descartado."
+        },
+        {
+          "title": "Renomear campo JSON quebra consumidor em outro serviço",
+          "context": "Você renomeou user_id para userId na resposta da API e o diff não mostra o consumidor.",
+          "steps": [
+            "Olha onde o grep para: coluna do banco, formato de rede e outro serviço",
+            "Dá chance real a cada risco, com file:line, probabilidade e custo",
+            "Entrega o teste mais barato que pega o bug, junto com o script que você rodou"
+          ],
+          "result": "Você sabe o que quebra fora do diff e tem um repro pronto antes de mergear."
+        }
+      ]
+    },
+    "typescript-best-practices": {
+      "summary": "Regras de TypeScript para ler e editar qualquer .ts ou .tsx.",
+      "group": "codigo",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "/typescript-best-practices",
+        "revisa esse arquivo TS"
+      ],
+      "calls": [
+        "principle-type-system-discipline",
+        "principle-boundary-discipline"
+      ],
+      "calledBy": [
+        "principle-type-system-discipline",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Switch que quebra quando o tipo cresce",
+          "context": "O switch de estado do upload tem quatro casos e um default silencioso, que esconde um quinto estado novo.",
+          "steps": [
+            "Modela os estados como união discriminada com o campo kind",
+            "No default, atribui o valor a uma variável never e deixa o compilador reclamar",
+            "Adiciona o caso que faltava e apaga o default que engolia o erro"
+          ],
+          "result": "Um estado novo vira erro de compilação, e nenhum caso some em silêncio."
+        },
+        {
+          "title": "Casting de JSON que quebra em produção",
+          "context": "Em api/orders.ts o payload vem de res.json() e um as Order faz o compilador aceitar qualquer formato.",
+          "steps": [
+            "Troca o as Order por uma função parseOrder que recebe unknown",
+            "Valida no limite com o schema que o repo já usa",
+            "Tipa o retorno do parse, e os chamadores passam a confiar no tipo"
+          ],
+          "result": "Payload fora do formato quebra no parse, com a mensagem do schema, e não no meio do fluxo."
+        }
+      ]
+    },
+    "technical-writing": {
+      "summary": "Padroniza docs, RFCs, READMEs e mensagens de commit com quatro camadas de estilo.",
+      "group": "codigo",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "/technical-writing",
+        "revisa esse README",
+        "escreve a descrição do PR"
+      ],
+      "calls": [
+        "unslop"
+      ],
+      "calledBy": [
+        "poteto-mode",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "README que é tutorial, referência e explicação",
+          "context": "O README tem instalação, referência de flags e a história do projeto, tudo na mesma página e no mesmo tom.",
+          "steps": [
+            "Separa o arquivo por modo: um tutorial, uma referência e uma explicação",
+            "Deixa a referência seca e completa, espelhando a estrutura do CLI",
+            "Liga as partes com frases que dizem para onde o link vai"
+          ],
+          "result": "Cada página tem um só modo, e o leitor acha o que precisa sem ler a história antes."
+        },
+        {
+          "title": "Descrição de PR com log de 300 linhas",
+          "context": "A descrição colou a saída inteira do build, a lista de SHA e uma tabela de métrica do diff.",
+          "steps": [
+            "Escreve a descrição como um briefing: o que muda e por quê",
+            "Troca o log colado por um link para a execução do CI",
+            "Fecha com a evidência que o revisor precisa ver, sem SHA nem métrica"
+          ],
+          "result": "O revisor lê o PR em menos de um minuto e abre o log só se precisar."
+        }
+      ]
+    },
+    "unslop": {
+      "summary": "Remove marcas de escrita de IA e mantém o significado e o tom.",
+      "group": "codigo",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "/unslop",
+        "can we unslop and tighten the new changes?",
+        "tira a cara de IA do texto"
+      ],
+      "calls": [],
+      "calledBy": [
+        "automate-me",
+        "blast-radius",
+        "poteto-mode",
+        "recall",
+        "show-me-your-work",
+        "teach",
+        "technical-writing",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Texto de IA: vocabulário e travessão",
+          "context": "O README diz que o cache serve como uma camada crucial para a landscape de dados da plataforma.",
+          "steps": [
+            "Troca o vocabulário de IA pela palavra comum que o dev usa no dia a dia",
+            "Reescreve serve como como é e corta a frase que não acrescenta fato",
+            "Troca o travessão por ponto e mantém a regra numerada do unslop"
+          ],
+          "result": "O parágrafo diz o que o cache faz, sem palavra de efeito nem pontuação de roteiro."
+        },
+        {
+          "title": "Resposta de robô: elogio e conclusão vazia",
+          "context": "A resposta começa com Ótima pergunta, termina em espero que ajude e lista três benefícios em sequência.",
+          "steps": [
+            "Corta a abertura de elogio e a despedida de robô",
+            "Tira a lista de três benefícios e deixa só o que o número mostra",
+            "Fecha com o plano ou o fato específico, não com frase genérica"
+          ],
+          "result": "A resposta vai direto ao ponto, e a última linha diz o que acontece agora."
+        }
+      ]
+    },
+    "no-prose": {
+      "summary": "Audita textos de agentes, troca regra solta por código e apaga o que não se prova.",
+      "group": "revisao",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Varre .cursor/rules e .cursor/skills, que não existem no MCode, e exige judge de outro modelo.",
+        ".cursor/rules/**",
+        ".cursor/skills/**"
+      ],
+      "triggers": [
+        "/no-prose",
+        "corta a prosa dos arquivos de agente"
+      ],
+      "calls": [
+        "principle-encode-lessons-in-structure",
+        "poteto-mode"
+      ],
+      "calledBy": [
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Regra solta que vira lint",
+          "context": "O AGENTS.md do projeto repete dez vezes que ninguém deve gravar direto no banco.",
+          "steps": [
+            "Classifica cada afirmação: código, regra mecânica ou julgamento humano",
+            "Converte a regra mecânica em lint e confirma que ele falha de verdade",
+            "Apaga do AGENTS.md a prosa que o lint agora garante sozinho"
+          ],
+          "result": "No MCode vale para AGENTS.md e CLAUDE.md; .cursor/rules não existe aqui."
+        },
+        {
+          "title": "O texto que sobrevive à ablação",
+          "context": "Depois de codificar o que dava, sobraram três frases de política no AGENTS.md.",
+          "steps": [
+            "Escolhe uma tarefa real do repo e uma régua objetiva de avaliação",
+            "Compara o texto completo contra a versão mínima, com replicatas novas",
+            "A ablação cega final exige um judge de outro modelo, que o MCode não tem"
+          ],
+          "result": "Aqui dá para reduzir e codificar; a prova cega completa fica fora do alcance."
+        }
+      ]
+    },
+    "no-comments": {
+      "summary": "Chama o revisor de comentários, aplica as correções aceitas e enquadra as restrições.",
+      "group": "revisao",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Precisa do subagente comment-sicko registrado e de spawn com subagent_type do Cursor.",
+        "subagent_type comment-sicko",
+        "subagent_type do Cursor"
+      ],
+      "triggers": [
+        "/no-comments",
+        "tira os comentários antes da revisão"
+      ],
+      "calls": [
+        "poteto-mode",
+        "why",
+        "architect",
+        "principle-fix-root-causes",
+        "principle-redesign-from-first-principles"
+      ],
+      "calledBy": [
+        "poteto-mode",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Comentário que mente sobre o código",
+          "context": "O comentário aumenta o buffer está ao lado de um código que nunca mexe em buffer.",
+          "steps": [
+            "Relê cada comentário do diff e confere o símbolo que ele nomeia",
+            "Deletar o que é falso; o que for verdade fica, sem repetir o código",
+            "Sem o subagente comment-sicko do Cursor, a revisão fica na própria sessão"
+          ],
+          "result": "No MiniMax Code a revisão sai manual, com os mesmos critérios da skill."
+        },
+        {
+          "title": "Restrição que vira regra verificável",
+          "context": "Um do not remove segura uma linha que ninguém entende e ninguém consegue remover.",
+          "steps": [
+            "Roda /why na linha para descobrir o motivo real do aviso",
+            "Propõe o check mais barato: tipo, teste ou lint de CI",
+            "Com a aprovação do dono, aplica o check e apaga o comentário"
+          ],
+          "result": "A restrição vira máquina, e o aviso some do código sem perder o motivo."
+        }
+      ]
+    },
+    "make-bot-ui": {
+      "summary": "Monta uma página que acorda um bot por webhook, com chave segura e URL na rede local.",
+      "group": "codigo",
+      "compatibility": "Incompatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Depende de Cursor Automations: update_state routine, api2.cursor.sh e painel do app.",
+        "Cursor Automations (update_state routine)",
+        "api2.cursor.sh/automations/webhook",
+        "SendToUser secret-request",
+        "painel de Routines do app do Cursor",
+        "Cmd+Shift+I"
+      ],
+      "triggers": [
+        "/make-bot-ui",
+        "crie uma página que acorda um bot",
+        "publicar no tailscale"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Botão que acorda o bot de plantão",
+          "context": "Um painel local precisa acordar um bot com um JSON e responder HTTP 200.",
+          "steps": [
+            "Sobe um servidor local que guarda a credencial e faz o POST do JSON",
+            "No MCode, o servidor chama message_bot ou dispatch_tasks do MiniMax Bot",
+            "Testa com um payload inofensivo e só anuncia a URL após o HTTP 200"
+          ],
+          "result": "A página e o servidor funcionam; só o webhook do Cursor não existe aqui."
+        },
+        {
+          "title": "Segredo e tailnet sem painel de Routines",
+          "context": "A página precisa ficar acessível na rede local, sem vazar a chave do webhook.",
+          "steps": [
+            "Guarda a chave no servidor; nunca no navegador nem no chat",
+            "Faz o bind em 0.0.0.0 para os peers do tailnet alcançarem a porta",
+            "Pega o hostname com tailscale status e o IP com tailscale ip -4"
+          ],
+          "result": "Sem update_state nem Cmd+Shift+I, chave e IP saem por outro caminho."
+        }
+      ]
+    },
+    "architect": {
+      "summary": "Desenha tipos e formatos de módulo antes de codar, e acompanha a implementação.",
+      "group": "design",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "/architect",
+        "architect this",
+        "design this"
+      ],
+      "calls": [
+        "arena"
+      ],
+      "calledBy": [
+        "poteto-mode",
+        "figure-it-out",
+        "no-comments",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Dois formatos para o módulo de retry",
+          "context": "O time quer retry de pagamento, mas checkout.ts já tem três condicionais para isso.",
+          "steps": [
+            "Mapeia os sistemas tocados: checkout.ts, gateway de cartão e fila de retry",
+            "Desenha duas formas: uma função retry(fn) e um wrapper por operação",
+            "Escolhe a forma em que cada estado tem um dono só, antes de escrever código"
+          ],
+          "result": "A equipe implementa um único jeito de repetir, sem if_else espalhado pelo checkout."
+        },
+        {
+          "title": "Refatorar em vez de remendar",
+          "context": "Toda integração nova ganha um if no handler de webhook e o arquivo só cresce.",
+          "steps": [
+            "Rastreia os três pontos que já recebem a condição nova",
+            "Desenha duas formas do módulo: dispatcher por tipo ou tabela de handlers",
+            "Redesenha o módulo em vez de empilhar mais uma condição no if"
+          ],
+          "result": "O handler volta a ter um caminho por evento, e a próxima integração não vira outro if."
+        }
+      ]
+    },
+    "arena": {
+      "summary": "Compara N soluções paralelas na mesma tarefa e junta as melhores partes numa só.",
+      "group": "playbook",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Lê modelo por papel de ~/.cursor/rules e usa slugs nomeados e worktrees inexistentes no MCode.",
+        "~/.cursor/rules/pstack-models.mdc",
+        "Task tool com model slug nomeado",
+        "git worktree ou /tmp",
+        "subagent_type generalPurpose"
+      ],
+      "triggers": [
+        "/arena",
+        "arena this",
+        "throw it in the arena"
+      ],
+      "calls": [
+        "poteto-mode",
+        "principle-separate-before-serializing-shared-state",
+        "principle-redesign-from-first-principles",
+        "principle-prove-it-works"
+      ],
+      "calledBy": [
+        "architect",
+        "figure-it-out",
+        "interrogate",
+        "setup-pstack",
+        "blast-radius",
+        "poteto-mode",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Três finishes para o mesmo cadastro",
+          "context": "O wizard de cadastro travou: duas tentativas já escolheram formatos diferentes.",
+          "steps": [
+            "Escreve o rubric com 3 a 6 critérios que julgam o que é um bom finish",
+            "Roda 3 tentativas em paralelo, cada uma com sua própria pasta de saída",
+            "Julga cada tentativa pelos critérios e leva da perdedora só as partes melhores"
+          ],
+          "result": "A base vencedora fica com o melhor de cada tentativa, e a nota de síntese diz por quê."
+        },
+        {
+          "title": "Arena sem worktree do Cursor",
+          "context": "No MCode não dá para escolher modelo por papel nem usar worktree: todos rodam no mesmo modelo.",
+          "steps": [
+            "Escreve o mesmo prompt para os candidatos, com a rubrica só com o time avaliador",
+            "Separa a saída de cada candidato em pastas distintas, no lugar do git worktree",
+            "Registra a base escolhida, o graft de cada perdedora e o que foi rejeitado"
+          ],
+          "result": "A comparação continua valendo, mesmo sem as ferramentas de worktree e de modelo do Cursor."
+        }
+      ]
+    },
+    "swarm": {
+      "summary": "Dispara N trabalhadores em paralelo e devolve um relatório único.",
+      "group": "playbook",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Usa environment cloud, slugs nomeados e generalPurpose, que o MCode não tem.",
+        "environment: cloud",
+        "model slug nomeado",
+        "subagent_type generalPurpose",
+        "~/.cursor/rules/pstack-models.mdc"
+      ],
+      "triggers": [
+        "/swarm",
+        "swarm this",
+        "rode em paralelo e me dê um relatório"
+      ],
+      "calls": [
+        "poteto-mode"
+      ],
+      "calledBy": [
+        "poteto-mode",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Auditar 12 endpoints em paralelo",
+          "context": "O time quer caçar auth ausente em 12 endpoints; no MCode não existe environment cloud.",
+          "steps": [
+            "Define o done: cada endpoint revisado com PASS, ISSUES ou BLOCKED",
+            "Divide em fatias: 4 workers por grupo de endpoints, cada um com seu brief",
+            "Consolida tudo num relatório único, sem colar o dump bruto de cada worker"
+          ],
+          "result": "A revisão sai como uma tabela só, com cada achado atrelado ao endpoint que o produziu."
+        },
+        {
+          "title": "Corrida entre duas libs de PDF",
+          "context": "Duas libs de PDF parecem iguais; a skill roda uma corrida e declara a regra antes.",
+          "steps": [
+            "Declara a regra da corrida antes: first pass, rank all ou best-of",
+            "Manda cada braço medir do mesmo jeito: mesma amostra, mesma ordem de teste",
+            "Aplica a regra já declarada e reporta o vencedor junto com os gaps"
+          ],
+          "result": "A escolha entre as libs sai de uma regra escrita antes, não de gosto depois do teste."
+        }
+      ]
+    },
+    "figure-it-out": {
+      "summary": "Desenha um playbook auditável quando nenhum serve, com rigor e trilha de decisões.",
+      "group": "playbook",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Usa todolist, worktrees e subagentes do Cursor; no MCode falta todolist e cloud worker.",
+        "ferramenta de todolist do Cursor",
+        "git worktree",
+        "subagentes do Cursor"
+      ],
+      "triggers": [
+        "/figure-it-out",
+        "figure it out",
+        "desenha um fluxo para isso"
+      ],
+      "calls": [
+        "poteto-mode",
+        "principle-prove-it-works",
+        "principle-never-block-on-the-human",
+        "principle-foundational-thinking",
+        "architect",
+        "arena",
+        "principle-laziness-protocol",
+        "principle-separate-before-serializing-shared-state",
+        "principle-sequence-verifiable-units",
+        "show-me-your-work",
+        "principle-encode-lessons-in-structure"
+      ],
+      "calledBy": [
+        "poteto-mode",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Playbook para migrar 40 endpoints",
+          "context": "Uma migração de 40 endpoints não cabe em nenhuma skill; ela precisa de fases e trilha.",
+          "steps": [
+            "Escreve o done como predicado: os 40 endpoints respondem no formato novo",
+            "Quebra em unidades landáveis e monta o harness antes de mexer no código",
+            "Roda cada unidade como hipótese: muda o mínimo, mede e reverte se não avançou"
+          ],
+          "result": "A migração avança com trilha de decisão e sem lote de verificações só no final."
+        },
+        {
+          "title": "Escolher o rigor certo para a mudança",
+          "context": "Um ajuste de tela não pode virar um processo de quatro horas com checkpoint humano.",
+          "steps": [
+            "Separa portas de mão única, como schema do banco, de passos reversíveis de tela",
+            "Dá rigor alto à porta de mão única: mais gates e mais artefatos de evidência",
+            "Registra no trail o nível de rigor escolhido, o porquê e o que ficou aberto"
+          ],
+          "result": "O processo pesa na decisão irreversível e não infla o resto do trabalho."
+        }
+      ]
+    },
+    "interrogate": {
+      "summary": "Manda adversários tentarem quebrar a mudança e só mantém achados comprovados.",
+      "group": "revisao",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Depende de worktrees, generalPurpose e slugs de modelo do painel do Cursor.",
+        "subagent_type generalPurpose",
+        "git worktree",
+        "painel de revisores em ~/.cursor/rules"
+      ],
+      "triggers": [
+        "/interrogate",
+        "stress test this code",
+        "find blind spots"
+      ],
+      "calls": [
+        "in-your-own-words",
+        "arena"
+      ],
+      "calledBy": [
+        "poteto-mode",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Stress test no cache de token",
+          "context": "Um PR adiciona cache de token e o time quer saber onde ele quebra antes de mergear.",
+          "steps": [
+            "Reescreve a intenção do PR em uma frase e fixa o escopo no diff do branch",
+            "Cada adversário roda um repro: teste falhando, script ou saída de comando",
+            "Roda cada comando de novo; achado sem falha comprovada é descartado"
+          ],
+          "result": "Só entram no relatório os defeitos que o próprio comando reproduz, com a saída anexada."
+        },
+        {
+          "title": "Sem achado também é resultado",
+          "context": "A validação de e-mail parece frágil, e o relatório precisa dizer que nada quebrou.",
+          "steps": [
+            "Fixa a intenção: e-mail inválido tem que cair no mesmo caminho de antes",
+            "Manda os adversários atacarem validação, normalização e mensagem de erro",
+            "Relata nenhum achado verificado em vez de inventar risco para parecer útil"
+          ],
+          "result": "O revisor sabe que a mudança foi atacada de verdade, sem ruído de achado não comprovado."
+        }
+      ]
+    },
+    "how": {
+      "summary": "Explica como um subsistema funciona, com modelo mental e fluxo de execução.",
+      "group": "explicacao",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Manda um subagente com generalPurpose e readonly, que viram explore no MCode.",
+        "subagent_type generalPurpose",
+        "readonly: true"
+      ],
+      "triggers": [
+        "how does X work",
+        "onde esse código deve morar?",
+        "walk me through this subsystem"
+      ],
+      "calls": [],
+      "calledBy": [
+        "teach",
+        "blast-radius",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Como funciona o login por magic link",
+          "context": "Um dev novo entra no projeto e precisa do caminho do clique até a sessão criada.",
+          "steps": [
+            "Manda o explorador mapear os pontos: rota, serviço, banco e cookie de sessão",
+            "Lê a explicação como um sênior: arquitetura, ordem de execução e estado gerado",
+            "Ajusta só o contexto da conversa, sem reescrever a explicação do explorador"
+          ],
+          "result": "O dev sai com um modelo mental do subsistema e sabe onde mexer sem caçar arquivo."
+        },
+        {
+          "title": "Onde esse código deve morar",
+          "context": "A dúvida não é o que o código faz, mas qual pacote deveria ser dono dele.",
+          "steps": [
+            "Formula a pergunta: qual módulo já tem a responsabilidade em questão",
+            "Explora os vizinhos e compara as responsabilidades que cada um assume",
+            "Responde com o dono certo e o motivo, não só com o nome de um diretório"
+          ],
+          "result": "A mudança vai para o pacote que já tem a responsabilidade, sem criar um terceiro lugar."
+        }
+      ]
+    },
+    "why": {
+      "summary": "Responde por que algo foi construído assim, citando commits e PRs em vez do código.",
+      "group": "explicacao",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "why does X work this way",
+        "why we picked Y",
+        "por que essa decisão?"
+      ],
+      "calls": [],
+      "calledBy": [
+        "teach",
+        "no-comments",
+        "blast-radius",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Por que esse retry existe",
+          "context": "O checkout tem 3 tentativas de cartão e ninguém sabe se é bug ou decisão de negócio.",
+          "steps": [
+            "Lê o commit que introduziu o retry e a discussão do PR ligado a ele",
+            "Cita o que o autor escreveu na época e separa o que é inferência sua",
+            "Diz o que o registro não responde, em vez de completar com suposição"
+          ],
+          "result": "O dev descobre que o retry protege o cliente de cartão recusado, e não de bug."
+        },
+        {
+          "title": "Por que o cache dura 60 segundos",
+          "context": "O TTL de 60s no cache de produtos parece arbitrário e o time quer mexer nesse número.",
+          "steps": [
+            "Rastreia o commit que criou o TTL e os PRs que depois mexeram no valor",
+            "Lê a justificativa registrada: de onde vem o dado e o custo de atualizar",
+            "Aponta onde o registro é fino e marca a parte que é inferência da análise"
+          ],
+          "result": "Ninguém aumenta o TTL no escuro: o número tem um motivo que está no histórico."
+        }
+      ]
+    },
+    "teach": {
+      "summary": "Explica um subsistema de forma simples, com diagramas passo a passo, e é uma conversa.",
+      "group": "explicacao",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "teach me this",
+        "help me really understand X",
+        "explica esse subsistema"
+      ],
+      "calls": [
+        "how",
+        "why",
+        "unslop"
+      ],
+      "calledBy": [
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Explicar o retry de pagamento",
+          "context": "Alguém novo no time precisa entender o fluxo de pagamento antes de mexer nele.",
+          "steps": [
+            "Roda how e why em paralelo e combina as duas leituras numa explicação só",
+            "Começa pela definição simples do retry e pelo problema que ele resolve",
+            "Desenha o fluxo em etapas: entra requisição, falha, repete, devolve"
+          ],
+          "result": "A pessoa entende o mecanismo em prosa e no diagrama, sem jargão de gateway."
+        },
+        {
+          "title": "Ensinar uma mudança grande",
+          "context": "Um PR de 800 linhas será revisado por alguém que não escreveu o código.",
+          "steps": [
+            "Decide as poucas coisas que essa pessoa precisa sair entendendo",
+            "Entrega a menor resposta completa primeiro e para, deixando o resto sob demanda",
+            "Oferece descer um nível e deixa a pessoa escolher, sem virar palestra"
+          ],
+          "result": "A revisão começa com modelo mental correto, em vez de leitura linha a linha."
+        }
+      ]
+    },
+    "bro": {
+      "summary": "Reescreve a última mensagem em palavras simples, sem jargão.",
+      "group": "explicacao",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "/bro",
+        "repete em português simples"
+      ],
+      "calls": [],
+      "calledBy": [
+        "ketchup",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Traduzir um resumo de PR",
+          "context": "A última mensagem foi: refactored the retry middleware to be idempotent on partial writes.",
+          "steps": [
+            "Pega só a última mensagem, sem puxar histórico anterior",
+            "Troca os termos técnicos por palavras do dia a dia",
+            "Mantém o mesmo sentido, sem acrescentar informação nova"
+          ],
+          "result": "A pessoa entende o que mudou sem precisar saber o que é middleware idempotente."
+        },
+        {
+          "title": "Explicar um aviso de build",
+          "context": "A última mensagem traz um erro de tipo: valor X não é atribuível ao parâmetro Y.",
+          "steps": [
+            "Repete a última mensagem em uma frase, sem símbolos de tipo",
+            "Diz o problema em termos de quem vai agir: o valor não cabe no campo",
+            "Não conserta o código aqui; a mensagem só fica mais fácil de ler"
+          ],
+          "result": "O aviso de build chega em português claro, sem perder o que precisa ser corrigido."
+        }
+      ]
+    },
+    "in-your-own-words": {
+      "summary": "Devolve o seu objetivo e o problema nas suas palavras, para o agente confirmar.",
+      "group": "explicacao",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "/in-your-own-words",
+        "confirma meu objetivo"
+      ],
+      "calls": [],
+      "calledBy": [
+        "interrogate",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Confirmar o objetivo antes de codar",
+          "context": "O pedido foi arruma o bug do login, mas existem dois bugs de login abertos na issue.",
+          "steps": [
+            "Reescreve o objetivo com as palavras do pedido e o contexto da conversa",
+            "Aponta o problema real: qual usuário é afetado e qual linha quebra",
+            "Pede confirmação só se sobrar ambiguidade de verdade"
+          ],
+          "result": "O agente atende o bug certo, e a ambiguidade aparece antes de gastar trabalho."
+        },
+        {
+          "title": "Nomear a meta por trás do pedido",
+          "context": "O pedido é coloca um cache no endpoint de preço, mas a dor real é o tempo de resposta.",
+          "steps": [
+            "Separa o pedido literal do objetivo por trás dele",
+            "Formula em uma frase o problema que a pessoa quer ver resolvido",
+            "Confirma essa leitura antes de escolher a solução técnica"
+          ],
+          "result": "O cache nasce do motivo certo, e não de ser a resposta mais óbvia."
+        }
+      ]
+    },
+    "reframe": {
+      "summary": "Ensina o vocabulário expert do que você constrói e reescreve sua descrição com esses termos.",
+      "group": "explicacao",
+      "compatibility": "Compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [],
+      "triggers": [
+        "/reframe",
+        "como se chama isso na área?",
+        "reescreve minha descrição com os termos Certain"
+      ],
+      "calls": [],
+      "calledBy": [
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Trocar bot de farm por termo certo",
+          "context": "A pessoa descreve o projeto como bot que cuida dos servidores e quer o vocabulário da área.",
+          "steps": [
+            "Lê os arquivos e o código do projeto antes de sugerir qualquer termo",
+            "Lista 8 a 12 termos com o que cada um nomeia e um sistema real que usa assim",
+            "Reescreve a descrição da pessoa usando os termos novos"
+          ],
+          "result": "O pedido passa a dizer orquestrador de fleet, e as buscas certas passam a encontrar."
+        },
+        {
+          "title": "Dois problemas possíveis, um termo",
+          "context": "A descrição bot de farm pode ser scheduler de jobs ou supervisor de containers.",
+          "steps": [
+            "Lista os dois problemas possíveis com o sinal que distingue cada um",
+            "Ensina o termo do mais provável e diz por que ele foi escolhido",
+            "Pega termos emprestados de outra área que resolveu o mesmo formato"
+          ],
+          "result": "A pessoa escolhe a categoria certa e o agente para de assumir a coisa errada."
+        }
+      ]
+    },
+    "ketchup": {
+      "summary": "Põe o usuário a par do que mudou na conversa, em palavras simples, com as decisões pendentes.",
+      "group": "contexto",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Cita o /visualize do Cursor e o estado de PR/CI para montar o resumo.",
+        "/visualize do Cursor",
+        "estado de PR/CI do Cursor"
+      ],
+      "triggers": [
+        "/ketchup",
+        "me atualiza do que mudou"
+      ],
+      "calls": [
+        "bro"
+      ],
+      "calledBy": [
+        "ketchup-video",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "O que mudou desde a última mensagem",
+          "context": "O usuário mandou o PR e ficou 40 minutos sem resposta; há um PR aberto e um teste falhando.",
+          "steps": [
+            "Recolhe o que você fez desde a última mensagem do usuário, sem mexer em código",
+            "Escreve o que mudou para o usuário, em palavras simples, sem hash nem caminho",
+            "Lista a decisão que está esperando ele, com a sua recomendação"
+          ],
+          "result": "O usuário lê em 30 segundos o que houve e o que precisa decidir agora."
+        },
+        {
+          "title": "Três PRs esperando merge",
+          "context": "Três PRs da mesma stack estão prontos e o usuário precisa escolher a ordem de merge.",
+          "steps": [
+            "Agrupa os três PRs em uma única decisão: qual entra primeiro",
+            "Dá o link e o nome de cada um, com o que cada um muda para o usuário",
+            "Diz o risco de cada um, mesmo o baixo: só as cores mudam"
+          ],
+          "result": "O usuário decide a ordem com os três PRs na mão, sem abrir cada um."
+        }
+      ]
+    },
+    "ketchup-video": {
+      "summary": "Entrega o resumo do ketchup como vídeo de slides com legendas.",
+      "group": "contexto",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Exige renderizar mp4 com legendas queimadas; ffmpeg não vem pronto no MCode."
+      ],
+      "triggers": [
+        "/ketchup-video",
+        "me atualiza em vídeo"
+      ],
+      "calls": [
+        "ketchup"
+      ],
+      "calledBy": [
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Vídeo-resumo do incidente de login",
+          "context": "O incidente de login durou duas horas; o resumo em texto é longo e o usuário pediu em vídeo.",
+          "steps": [
+            "Escreve a frase que o usuário deve levar do vídeo e uma linha por slide",
+            "Monta no máximo 10 slides, mudando a mesma imagem de um slide para o outro",
+            "Renderiza o mp4 com a legenda queimada no rodapé de cada slide"
+          ],
+          "result": "O resumo chega em vídeo curto, com legenda legível e o mesmo conteúdo do texto."
+        },
+        {
+          "title": "Quando o render não está pronto",
+          "context": "No MCode o ffmpeg não vem pronto; renderizar mp4 exige ter a ferramenta instalada.",
+          "steps": [
+            "Confere se o renderizador está disponível antes de prometer o vídeo",
+            "Se faltar, diz em uma linha e entrega só as decisões que ficaram pendentes",
+            "Entrega os slides como imagens enquanto o render não existe"
+          ],
+          "result": "O usuário não recebe um vídeo quebrado: recebe a decisão pendente e o aviso claro."
+        }
+      ]
+    },
+    "recall": {
+      "summary": "Remonta o contexto do seu trabalho recente e devolve um resumo curto do estado atual.",
+      "group": "contexto",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Lê transcritos em ~/.cursor/projects/<slug>/, caminho que o MCode não usa.",
+        "~/.cursor/projects/<slug>/agent-transcripts/"
+      ],
+      "triggers": [
+        "recall my work on X",
+        "catch me up",
+        "where did I leave off"
+      ],
+      "calls": [
+        "poteto-mode",
+        "unslop",
+        "automate-me"
+      ],
+      "calledBy": [
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Retomar o trabalho do checkout",
+          "context": "O dev volta depois de dois dias e não lembra em que branch parou nem o que ficou pendente.",
+          "steps": [
+            "Fixa a janela: últimos 7 dias, tópico checkout, só este projeto",
+            "Monta a cápsula, as threads com status e os problemas recorrentes",
+            "Fecha com o próximo passo mais útil, em uma frase concreta"
+          ],
+          "result": "O dev volta em 1 minuto sabendo a branch, o que está em voo e o próximo passo."
+        },
+        {
+          "title": "Bug que voltou duas vezes",
+          "context": "A busca lenta por produto já foi corrigida uma vez e voltou; o histórico tem a pista.",
+          "steps": [
+            "Cruza o histórico do chat com o registro compartilhado: PRs, tickets e canal",
+            "Marca a correção que voltou como revertida no status da thread",
+            "Aponta o sintoma que os usuários ainda relatam, citando a fonte de cada achado"
+          ],
+          "result": "A próxima tentativa começa onde a anterior falhou, em vez de repetir o mesmo patch."
+        }
+      ]
+    },
+    "show-me-your-work": {
+      "summary": "Guarda as decisões num log TSV com motivo e evidência, revisável depois.",
+      "group": "contexto",
+      "compatibility": "Parcialmente compatível no MiniMax Code segundo a Vila pstack",
+      "limitations": [
+        "Usa scripts/log.sh (bash) e transcritos em ~/.cursor/projects, fora do padrão MCode/Windows.",
+        "scripts/log.sh (bash)",
+        "transcritos em ~/.cursor/projects/",
+        "subagente de outro fornecedor de modelo"
+      ],
+      "triggers": [
+        "/show-me-your-work",
+        "keep a decision trail",
+        "registra as decisões"
+      ],
+      "calls": [
+        "unslop",
+        "principle-encode-lessons-in-structure",
+        "poteto-mode"
+      ],
+      "calledBy": [
+        "figure-it-out",
+        "poteto-mode",
+        "poteto-help"
+      ],
+      "examples": [
+        {
+          "title": "Trilha de decisão da migração",
+          "context": "Uma noite inteira de trabalho automático precisa ser confiável para quem revisar o PR.",
+          "steps": [
+            "Cria o log TSV com o cabeçalho ts, phase, decision, why, evidence e result",
+            "Escreve uma linha por decisão, com evidência como ponteiro: commit ou PR",
+            "Corrige com linha nova quando errar; o log só cresce e nunca apaga histórico"
+          ],
+          "result": "O revisor lê a trilha como tabela e confia no resultado sem refazer o trabalho."
+        },
+        {
+          "title": "Log manual quando o helper falta",
+          "context": "O scripts/log.sh é bash e o revisor de outro modelo não existe no MCode.",
+          "steps": [
+            "Escreve a linha à mão no mesmo formato TSV, sem depender do helper bash",
+            "Põe a evidência como ponteiro que resolve, por exemplo commit 7c21e0a",
+            "Faz a conferência final do log contra o que aconteceu de fato, linha por linha"
+          ],
+          "result": "A trilha continua confiável e auditável mesmo sem as ferramentas que a skill cita."
+        }
+      ]
+    }
+  }
+}

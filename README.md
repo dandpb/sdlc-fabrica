@@ -30,3 +30,9 @@ A preparação usa ambientes Python locais e `npm ci` no gerenciador. Em Linux, 
 | Execução em Linux e Windows | [Workflow da fábrica](.github/workflows/fabrica.yml) |
 
 O catálogo inicial contém 13 regras obrigatórias e seis em observação. Uma falha em `shadow` gera aviso. Consulte os recibos para distinguir aprovação, aviso, dispensa e regra fora de escopo. O workflow usa permissões de leitura e conserva os recibos por 14 dias. Revise as evidências geradas antes de colocar dados privados em um projeto público.
+
+## Avaliar uma promoção
+
+Em **Actions**, execute manualmente [Estabilidade das seis políticas](.github/workflows/estabilidade.yml). Cada sistema recebe dois ambientes novos. Para repetir uma rodada em uma cópia local com Git, rode `python -B -X utf8 ci/estabilidade.py` na raiz. O script prepara os exemplos em pasta descartável e simula as seis políticas como obrigatórias em memória.
+
+Leia `recibos/estabilidade.json` no artefato de cada job. Confira o commit, o hash do catálogo, as medições do caso original e o diagnóstico das contraprovas. Uma divergência em controle obrigatório falha o job. Os controles com `exploratorio: true` registram limites de cobertura para a decisão de promoção. Verifique especialmente os registros com `confirmado: false`, mesmo quando o job passou.

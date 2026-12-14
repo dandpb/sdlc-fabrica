@@ -47,6 +47,13 @@ def alterar(arquivo, antes, depois):
 def campanha(dados, regras):
     # O motor registra a última linha. Para as contraprovas, confira também a causa.
     executar = subprocess.run
+    # O diretório temporário do Windows pode usar um alias curto ou uma junção.
+    # A CLI normaliza a raiz antes da validação de contenção do diretório de trabalho.
+    raiz = Path.cwd().resolve(strict=True)
+    for pasta in (SIM, APP):
+        destino = (raiz / pasta).resolve(strict=True)
+        if not destino.is_dir() or not destino.is_relative_to(raiz):
+            raise ValueError(f"Diretório de ensaio inválido: {pasta}")
 
     def medir(id_regra, caso, esperado="PASSOU", sinal="", exploratorio=False):
         regra = dict(regras[id_regra], modo="enforced")
@@ -62,7 +69,7 @@ def campanha(dados, regras):
 
         with patch.object(politicas.subprocess, "run", registrar):
             status, _, _, detalhe = politicas._avaliar_command(
-                regra, [(nome, nome, caminho.resolve())], Path.cwd(), Path.cwd())
+                regra, [(nome, nome, caminho.resolve())], raiz, raiz)
         ms = round(1000 * (monotonic() - inicio))
         valido = status == esperado and len(saida) == 1 and sinal in saida[0]
         item = dict(id=id_regra, caso=caso, esperado=esperado, status=status, ms=ms,

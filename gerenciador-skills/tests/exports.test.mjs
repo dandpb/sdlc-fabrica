@@ -86,3 +86,88 @@ test('preserva módulos referenciados por export * e por tipos importados', () =
   ]);
   assert.deepEqual(findUnusedExports(files), []);
 });
+
+test('limita a incerteza ao diretório, prefixo e extensão possíveis', () => {
+  for (const source of ["import('./page-' + key + '.js')", 'import(`./page-${key}.js`)', "require('./page-' + key + '.js')"]) {
+    const warnings = [];
+    const files = new Map([
+      ['src/view.ts', source],
+      ['src/page-red.ts', 'export const red = 1;'],
+      ['src/page-old.mjs', 'export const old = 2;'],
+      ['src/other.ts', 'export const other = 3;'],
+      ['shared/page-red.ts', 'export const shared = 4;'],
+    ]);
+    assert.deepEqual(findUnusedExports(files, m => warnings.push(m)).map(d => d.name), ['shared', 'other', 'old']);
+    assert.match(warnings[0], /page-red.ts:red/);
+    assert.doesNotMatch(warnings[0], /:other|:old|:shared/);
+  }
+});
+
+test('um caminho calculado em tests não oculta exportação órfã da pasta shared', () => {
+  const files = new Map([['tests/driver.mjs', "import('./' + nome)"], ['shared/f.ts', 'export const flag = 1;']]);
+  assert.deepEqual(findUnusedExports(files, () => {}), [{ file: 'shared/f.ts', name: 'flag', line: 1 }]);
+  files.set('tests/driver.mjs', "const base = '../shared/'; import(base + nome)");
+  assert.deepEqual(findUnusedExports(files, () => {}), []);
+});
+
+test('um pacote externo calculado não usa módulos internos', () => {
+  for (const source of ["import('external-package/' + key + '.js')", "require('@org/' + moduleName)"]) {
+    const warnings = [];
+    const modules = new Map([['src/app.ts', source], ['shared/x.ts', 'export const a = 1;']]);
+    assert.deepEqual(findUnusedExports(modules, w => warnings.push(w)), [{ file: 'shared/x.ts', name: 'a', line: 1 }]);
+    assert.deepEqual(warnings, []);
+  }
+});
+
+test('normaliza a raiz do projeto em caminhos calculados locais', () => {
+  for (const [file, prefix] of [['vite.config.ts', './'], ['tests/driver.mjs', '../']]) {
+    const modules = new Map([[file, "import('" + prefix + "' + key + '.js')"], ['shared/x.ts', 'export const a = 1;']]);
+    const warnings = [];
+    assert.deepEqual(findUnusedExports(modules, w => warnings.push(w)), []);
+    assert.match(warnings[0], /shared\/x.ts:a/);
+  }
+});
+
+test('caminhos literais e interpolados concordam sobre TSX e parâmetros de consulta', () => {
+  for (const request of ["'./page-red.js'", "'./page-' + key + '.js?raw'", "'./page-red.js?v=' + version"]) {
+    const modules = new Map([['src/app.ts', 'import(' + request + ')'],
+      ['src/page-red.tsx', 'export const red = 1;'], ['src/extra.ts', 'export const extra = 1;']]);
+    assert.deepEqual(findUnusedExports(modules, () => {}).map(d => d.name), ['extra']);
+  }
+});
+
+test('não confunde parâmetro de função com constante do módulo', () => {
+  const warnings = [];
+  const modules = new Map([
+    ['src/app.ts', "const path = './not-it'; function load(path) { return import(path); }"],
+    ['src/other.ts', 'export const other = 1;'],
+  ]);
+  assert.deepEqual(findUnusedExports(modules, w => warnings.push(w)), []);
+  assert.match(warnings[0], /other.ts:other/);
+});
+
+test('mantém a constante externa quando um homônimo só existe em outro escopo', () => {
+  for (const local of [
+    'function f(base) { return base; }',
+    'const f = ({base}) => base;',
+    'function f() { if (ok) { var base = path; } }',
+    '{ let base = path; }',
+    'try {} catch (base) {}',
+    'for (const base of caminhos) { console.log(base); }',
+  ]) {
+    const files = new Map([
+      ['tests/driver.mjs', "const base = './'; " + local + " import(base + nome);"],
+      ['shared/x.ts', 'export const x = 1;'],
+    ]);
+    assert.deepEqual(findUnusedExports(files, () => {}), [{ file: 'shared/x.ts', name: 'x', line: 1 }], local);
+  }
+});
+
+test('resolve o caminho dentro de uma função sem vazar a constante para o módulo', () => {
+  const files = new Map([
+    ['tests/driver.mjs', "const base='./'; function f() { const base='../shared/'; return import(base + nome); }"],
+    ['shared/x.ts', 'export const x = 1;'],
+    ['server/y.ts', 'export const y = 1;'],
+  ]);
+  assert.deepEqual(findUnusedExports(files, () => {}), [{ file: 'server/y.ts', name: 'y', line: 1 }]);
+});

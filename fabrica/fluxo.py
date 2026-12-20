@@ -25,6 +25,44 @@ ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 FASES_VALIDAS = ("triagem", "construcao", "verificacao", "pronta", "entregue", "fechada")
 LIMITE_TRECHO_SAIDA = 2000
 TIMEOUT_PADRAO_S = 120
+# O solicitante explicita a situação. Nenhuma sugestão participa do aceite.
+# Cada entrada define identificador, motivo, evidência e alternativa sem plugin.
+SUGESTOES = {
+    "bug": ("tdd", "Evitar regressão", "Teste falhando antes e passando depois", "Reproduza o erro em checar."),
+    "formal": ("create-formal-verification-skill", "Validar uma regra crítica", "Propriedade, limites e contraexemplo",
+               "Use o modelo TLC ou Z3 e reproduza a violação na CLI."),
+    "compartilhado": ("blast-radius", "Localizar consumidores", "Lista de consumidores e regressões verificadas",
+                      "Pesquise referências e rode os testes de cada consumidor."),
+    "desempenho": ("benchmark-checklist", "Medir o ganho", "Linha de base e resultado com a mesma carga",
+                    "Repita o benchmark com entradas fixas e registre as durações."),
+    "requisito": ("sharpen", "Remover ambiguidade", "Entrada, saída e limites", "Escreva um exemplo em spec.md."),
+    "contrato": ("architect", "Avaliar impacto de contrato", "Alternativas e riscos", "Registre a escolha com decidir."),
+    "interface": ("create-verification-skill", "Repetir a interação", "Ações e resultados em navegador",
+                  "Automatize o cenário com Playwright."),
+    "estado": ("statechart", "Entender uma transição", "Caminho da violação", "Repita a trilha do TLC."),
+    "refatoracao": ("maintain-verification-skill", "Manter a cobertura", "Roteiro atualizado e executado",
+                    "Revise testes e repita checar."),
+    "recorrencia": ("correct", "Prevenir repetição", "Caso permanente de regressão", "Adicione um teste à suíte."),
+}
+
+
+def sugestao_pstack(raiz, situacao):
+    nome, motivo, prova, alternativa = SUGESTOES[situacao]
+    info = {"situacao": situacao, "opcional": True, "motivo": motivo,
+            "evidencia": prova, "alternativa": alternativa, "skill": None, "catalogo": "indisponivel"}
+    caminho = raiz / "gerenciador-skills/data/pstack.json"
+    try:
+        dados = json.loads(caminho.read_text(encoding="utf8"))
+        if (dados["version"] == 1 and dados["source"]["plugin"]["version"] == "0.15.51"
+                and isinstance(dados["guides"][nome]["summary"], str)):
+            info.update(skill=nome, catalogo="validado")
+        else:
+            info.update(catalogo="incompativel")
+    except OSError:
+        pass
+    except (KeyError, ValueError, TypeError, RecursionError):
+        info.update(catalogo="incompativel")
+    return info
 CRITICO = re.compile(r"^- \[(AC-[1-9][0-9]*)\][ \t]+\[(?i:cr[ií]tico)\](?=\s|$)", re.MULTILINE)
 
 
@@ -630,10 +668,15 @@ class Execucao:
         print("Entrega registrada.")
 
     def prontidao(self, args):
+        # A leitura não adquire o marcador nem regrava o estado. A entrega
+        # continua obrigada a revalidar o candidato sob exclusão mútua.
+        exigir(not (self.pasta / ".em-uso").exists(), "Execução ocupada.")
         estado = self.carregar()
         self.fase(estado, "pronta")
         self.verificar_candidato(estado)
         self.validar_gates(estado, self.checagens_atuais(estado))
+        exigir(estado == self.carregar(), "Execução mudou durante a consulta.")
+        exigir(not (self.pasta / ".em-uso").exists(), "Execução ocupada.")
         print(f"Candidato {estado['candidato']['seq']} pronto para entrega.")
 
     def fechar(self, args):
@@ -773,6 +816,8 @@ class Execucao:
             "pronta_para_entrega": False,
         }
         orientacao["proximo_passo"] = self._proximo_passo(estado, orientacao)
+        if args.situacao:
+            orientacao["sugestao_pstack"] = sugestao_pstack(self.raiz, args.situacao)
         if args.json:
             print(json.dumps(orientacao, indent=2, ensure_ascii=False))
             return
@@ -793,6 +838,11 @@ class Execucao:
         for impedimento in orientacao["impedimentos"]:
             print(f"- {impedimento}")
         print(f"Próximo passo · {orientacao['proximo_passo']}")
+        if args.situacao:
+            dica = orientacao["sugestao_pstack"]
+            if dica["skill"]:
+                print(f"pstack opcional, se disponível · {dica['skill']} · {dica['motivo']}")
+            print(f"Evidência · {dica['evidencia']} · Sem pacote · {dica['alternativa']}")
 
 
 def texto(valor):
@@ -859,6 +909,7 @@ def argumentos():
     acoes["fechar"].add_argument("--retorno", type=texto)
     acoes["status"].add_argument("--json", action="store_true")
     acoes["orientar"].add_argument("--json", action="store_true")
+    acoes["orientar"].add_argument("--situacao", choices=SUGESTOES, help="sugerir uma prática opcional do pstack")
     return parser.parse_args()
 
 

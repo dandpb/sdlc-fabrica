@@ -15,10 +15,12 @@ const required = browser ? [
   ['installation-recovery.test.ts', 'AC-4'], ['inventory.test.ts', 'lê exemplos'],
 ];
 
+if (!browser && process.env.SKILLS_REQUIRE_LINK === '1') required.push(['app.test.ts', 'Vínculo real']);
 let passed = 0;
 let failed = 0;
 let completed = false;
 for await (const { type, data } of run({ files })) {
+  if (type === 'test:pass' && data.skip) console.warn('SEM COBERTURA:', data.name, data.skip);
   if (type === 'test:summary' && !data.file) completed = data.success;
   if (type === 'test:fail' && !data.todo) {
     console.error(data.name, data.details.error?.cause ?? data.details.error);

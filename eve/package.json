@@ -10,9 +10,11 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
     "eval": "node scripts/avaliar.mjs",
+    "eval:linguagem": "node scripts/linguagem-real.ts",
     "contraprova": "node scripts/avaliar.mjs --contraprova",
     "indexar": "node --env-file-if-exists=.env.local scripts/indexar.ts",
-    "verify": "npm run typecheck && npm test && npm run eval"
+    "verify": "npm run typecheck && npm test && npm run eval",
+    "aceite": "npm run build && npm run verify && npm run contraprova"
   },
   "dependencies": {
     "ai": "7.1.3",

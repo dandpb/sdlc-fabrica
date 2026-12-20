@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { test, before, after } from 'node:test';
+import { test, before, beforeEach, after } from 'node:test';
 import { cp, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,7 +52,7 @@ function address(server) {
 const button = (scope, name) => scope.getByRole('button', { name, exact: true });
 const title = (page, name) => page.getByRole('heading', { name, exact: true }).waitFor();
 
-async function catalog(page) {
+async function catalog(page, t) {
   await title(page, 'fabrica-guia');
   await page.getByText('$fabrica-guia Em que fase está <id> e qual é o próximo passo?', { exact: true }).waitFor();
   const list = page.getByRole('region', { name: 'Lista de skills' });
@@ -64,26 +64,26 @@ async function catalog(page) {
   await page.getByRole('tab', { name: 'Exemplos' }).click();
   await title(page, 'Exemplos da Vila pstack');
   const examples = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Exemplos da Vila pstack' }) });
-  assert.equal(await examples.getByRole('article').count(), 2);
+  t.assert.strictEqual(await examples.getByRole('article').count(), 2);
   await button(page, 'Origens').click();
   await title(page, 'Pastas verificadas');
-  assert.equal(await page.getByRole('region', { name: 'Agentes' }).getByRole('listitem').count(), 4);
+  t.assert.strictEqual(await page.getByRole('region', { name: 'Agentes' }).getByRole('listitem').count(), 4);
   await button(page, 'Instalações').click();
   await page.getByText('Nenhuma cópia instalada pela biblioteca.').waitFor();
   console.log('Catálogo aprovado com filtros de agente, exemplos, origens e instalações.');
 }
 
-async function village(page) {
+async function village(page, t) {
   await button(page, 'Vila').click();
   await title(page, 'poteto-mode');
   const districts = page.getByRole('region', { name: 'Vila de skills' }).getByRole('region');
   const card = page.getByRole('complementary', { name: 'poteto-mode' });
-  assert.equal(await districts.getByRole('button').count(), 60);
-  assert.equal(await card.locator('details').count(), 2);
+  t.assert.strictEqual(await districts.getByRole('button').count(), 60);
+  t.assert.strictEqual(await card.locator('details').count(), 2);
   await button(card, 'architect').click();
   await title(page, 'architect');
   await page.getByText('Referência da Vila pstack').waitFor();
-  assert.equal(await button(page, 'Abrir no catálogo').count(), 0);
+  t.assert.strictEqual(await button(page, 'Abrir no catálogo').count(), 0);
   await button(districts, 'how').click();
   await button(page, 'Abrir no catálogo').click();
   await title(page, 'how');
@@ -96,7 +96,7 @@ async function village(page) {
   await title(page, 'fabrica-guia');
   await page.setViewportSize({ width: 390, height: 844 });
   await button(page, 'Voltar').waitFor();
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  t.assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await button(page, 'Voltar').click();
   await page.getByRole('searchbox').waitFor();
   console.log('Vila aprovada com relações, referência sem instalação, troca de pacote, cópia correta e retorno móvel.');
@@ -117,8 +117,10 @@ before(async () => {
   await page.goto(url);
 });
 
-test('Catálogo', async () => catalog(page));
-test('Vila', async () => village(page));
+// Cada plano exige as asserções feitas sobre a página real, mesmo se a função for esvaziada.
+beforeEach(t => t.plan(t.name === 'Catálogo' ? 2 : 4));
+test('Catálogo', async t => catalog(page, t));
+test('Vila', async t => village(page, t));
 
 after(async () => {
   await browser?.close();

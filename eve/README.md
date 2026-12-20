@@ -44,8 +44,19 @@ npm --prefix eve run contraprova
 
 O [CI dos agentes](../.github/workflows/eve.yml) roda em Windows e Linux, separado do catálogo da fábrica. `verify` verifica tipos, executa os testes de integração e chama `eve eval --strict`. Para rodar só os evals, use `npm --prefix eve run eval`.
 
-- [Entrega](evals/entrega.eval.ts) cobre nove situações da CLI, incluindo candidato substituído, recibo alterado e demanda ausente. Confere o resultado da ferramenta, a sessão do especialista, o envio e o conteúdo da resposta.
+- [Entrega](evals/entrega.eval.ts) cobre 13 situações da CLI, incluindo candidato substituído, recibo alterado e demanda ausente. Verifica também entrega local, fechamento, revisão bloqueada e recuperação, incluindo próximos passos e recibos. A assinatura dos arquivos deve permanecer estável durante a consulta. Confere o resultado da ferramenta, a sessão do especialista, o envio e o conteúdo da resposta.
 - [Contexto](evals/contexto.eval.ts) cobre busca com fonte, busca vazia, falha, identificador inválido e uma conversa em que a entrega continua bloqueada após consultar um documento.
-- A contraprova preserva deliberadamente o recibo que o caso `entrega/0005` espera encontrar adulterado. O comando exige que somente esse caso reprove pelo veredito incorreto. Uma queda do servidor, um caso ausente ou ignorado também reprova a execução do comando.
+- A contraprova preserva deliberadamente o recibo que o caso `entrega/0005` espera encontrar adulterado. O especialista simulado devolve uma resposta errada após o fechamento em `entrega/0010`. Na recuperação, `entrega/0012` cita o recibo do primeiro candidato após a aprovação do segundo. Nos dois últimos casos a ferramenta deve manter o resultado correto. O comando exige as três falhas específicas e nenhuma outra. Uma queda do servidor, um caso ausente ou ignorado também reprova a execução do comando.
+- Nos quatro casos de pós-aprovação e revisão, a ferramenta e a resposta precisam identificar a demanda, o candidato e os dois caminhos completos dos recibos esperados. A execução compara nomes, conteúdo e datas de modificação de toda a raiz temporária antes e depois das consultas.
 
 Os testes usam um servidor Eve real, demandas temporárias geradas pela CLI, modelo simulado e uma API HTTP local de teste. Medem contratos e roteamento. A qualidade das respostas livres de um modelo comercial requer avaliação separada. O CI publica somente `avaliacao.json` e `contraprova.json` por 14 dias. Mantenha as conversas, credenciais e rastros em `.eve/` e `.env.local` fora do Git.
+
+## Consultar com apoio do pstack
+
+Use `consultar pronta pstack bug` no modelo determinístico trocando pronta pelo ID da demanda. A ferramenta aceita o campo opcional situacao. O catálogo da raiz informada controla a sugestão. O parecer, as permissões e a decisão são independentes dela. A consulta comum omite esse campo. As seis avaliações de contexto incluem o uso opcional do pstack.
+
+## Perguntas livres com orçamento optativo
+
+A suíte padrão valida a rubrica com seis perguntas sintéticas e respostas de controle. A rubrica verifica fidelidade à CLI e ao próximo passo, atribuição de fontes e abstenção. A pergunta é livre e a saída tem formato JSON. O resultado não mede estilo, clareza nem delegação. A integração e o roteamento são medidos pelos 19 cenários do servidor Eve.
+
+Para uma rodada separada com provedor autorizado, configure a autenticação do modelo no ambiente e execute `npm --prefix eve run eval:linguagem -- --real MODELO 6 200`. Substitua MODELO pelo identificador autorizado. A opção envia apenas cenários sintéticos ao provedor usando o adaptador OpenAI do Eve. Pode gerar custos. Exige limite de seis chamadas e entre 100 e 500 tokens de saída por resposta. Não há repetição automática. O limite não cobre o custo dos tokens de entrada. FABRICA_OFFLINE=1 bloqueia essa execução. O CI não chama esse comando.

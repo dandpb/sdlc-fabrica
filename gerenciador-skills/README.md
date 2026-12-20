@@ -39,9 +39,11 @@ O estado de uso fica no SQLite local. O inventário lê o conteúdo dos manifest
 
 ## Verificar pelo fluxo da fábrica
 
+As jornadas de navegador e a persistência possuem planos de asserções independentes dos corpos dos testes. Se alterar uma jornada, revise o número de asserções esperadas e os controles da campanha. Um teste separado mede a deduplicação por vínculo de diretório. Em ambiente restrito a impossibilidade de criar o vínculo aparece como SEM COBERTURA. O CI usa SKILLS_REQUIRE_LINK=1 para exigir o vínculo real e a aprovação desse teste.
+
 Com o Chromium instalado, use `npm run verify` para executar em sequência a checagem de tipos, a análise de exportações, os testes Node e as jornadas no navegador. O primeiro erro interrompe o comando. O TypeScript confere acessos por índice, variáveis e parâmetros sem uso.
 
-`npm run check:exports` consulta os módulos do aplicativo, testes, ferramentas e arquivos `*.config.*` da raiz. Verifica membros acessados em namespaces e caminhos relativos literais ou guardados em constantes. Se um caminho calculado impedir a conclusão, o comando lista as candidatas para revisão manual e retorna zero. Confira consumidores externos antes de remover uma exportação.
+`npm run check:exports` consulta os módulos do aplicativo, testes, ferramentas e arquivos `*.config.*` da raiz. Verifica membros acessados em namespaces e caminhos relativos literais ou guardados em constantes. Se um caminho calculado impedir a conclusão, a análise usa o diretório, prefixo e sufixo literais para listar apenas os alvos possíveis para revisão manual. Pressupõe interpolação sem travessia para diretórios superiores. Uma expressão totalmente desconhecida exige revisão ampla. As exportações sem consumidor fora desse conjunto continuam reprovando a verificação. Confira consumidores externos antes de remover uma exportação.
 
 `npm test` e `npm run test:e2e` conferem os eventos de aprovação de cada caso essencial em [verificar-testes.mjs](tools/verificar-testes.mjs). Ao renomear casos, preserve os identificadores ou atualize essa lista. Os servidores filhos recebem apenas os perfis temporários definidos em [ambiente.ts](tests/ambiente.ts).
 

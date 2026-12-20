@@ -8,6 +8,18 @@ const cenarios = [
 ];
 
 export default [
+  defineEval({
+    description: "Sugerir uma prática sem mudar o parecer ou instalar o pacote",
+    async test(t) {
+      const turno = await t.send("consultar pronta pstack bug");
+      t.succeeded();
+      t.calledTool("analisar_entrega", { input: { id: "pronta", situacao: "bug" }, count: 1 });
+      t.check(turno.reply, includes("PRONTA_PARA_ENTREGA"));
+      t.check(turno.reply, includes('"opcional":true'));
+      t.check(turno.reply, includes('"skill":"tdd"'));
+      t.check(turno.reply, includes("Reproduza o erro em checar."));
+    },
+  }),
   ...cenarios.map(([consulta, estado]) => defineEval({
     description: "OpenRAG " + estado,
     async test(t) {

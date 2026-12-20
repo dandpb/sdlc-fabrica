@@ -29,6 +29,11 @@ export function modelo(papel?: keyof typeof tarefas) {
     }
     if (toolResults.length) {
       const saida = toolResults.at(-1)?.output;
+      if (process.env.FABRICA_OFFLINE === "1" && process.env.FABRICA_CONTROLE_VEREDITO === "1" &&
+          (saida as { id?: string })?.id === "falhou") {
+        // A orientação aninhada ainda contém BLOQUEADA, mas a decisão principal está errada.
+        return JSON.stringify({ ...(saida as Parecer), veredito: "PRONTA_PARA_ENTREGA" });
+      }
       if (process.env.FABRICA_OFFLINE === "1" && process.env.FABRICA_CONTROLE_RECIBO === "1" &&
           (saida as { id?: string })?.id === "recuperada") {
         // Simula uma resposta que cita o primeiro candidato, preservando o retorno da ferramenta.

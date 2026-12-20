@@ -2,22 +2,27 @@
 
 Modelo de fábrica de software com CLI em Python, políticas versionadas e evidências de aceite. Cada demanda registra uma intenção, os arquivos da entrega, critérios verificáveis e uma revisão. O fluxo protege os recibos e o conteúdo avaliado com SHA-256.
 
-## Começar um projeto
+## Primeira vez aqui?
 
-1. Escolha **Use this template** no GitHub e crie um repositório para o projeto. Clone a cópia e abra a raiz.
-2. Use Python 3.12 e Node.js 24. Em um checkout novo, prepare as ferramentas e execute a mesma verificação do CI.
+Na raiz de uma cópia do repositório, com Python 3.12, rode o exercício guiado. Ele usa apenas a biblioteca padrão e uma pasta temporária. Nenhuma chave ou conta é necessária.
 
 ```sh
-python -B -X utf8 fabrica/verificacao/preparar.py
-python -B -X utf8 ci/preparar.py
-python -B -X utf8 ci/catalogo.py
-python -B -X utf8 ci/matriz.py
+python -B -X utf8 ci/primeiro_ciclo.py --interativo
 ```
 
-A preparação usa ambientes Python locais e `npm ci` no gerenciador. Em Linux, o Chromium precisa das bibliotecas do sistema exigidas pelo Playwright. Os testes usam dados descartáveis. A CLI de verificação chega até a prontidão local. Nenhum desses comandos publica versões.
+Você vai validar uma data, ver uma entrega ser recusada após uma edição e conferir o programa no destino. Quando aparecer **Ciclo fechado**, a prática terminou. Use o [guia de entrada](docs/primeiros-passos.md) para guardar os recibos e repetir o percurso manualmente.
 
-3. Abra a [primeira demanda](fabrica/README.md#operação) ou use as [skills da fábrica](.agents/skills/). Os arquivos em `fabrica/execucoes/` pertencem a cada ambiente. O único estado distribuído é um exemplo sintético de compatibilidade.
-4. Adapte os caminhos, comandos e limites do [catálogo](fabrica/politicas.json) ao produto. Ao substituir um exemplo, atualize também seus testes, preparo e campanhas. Rode `python -B -X utf8 -m unittest discover -s fabrica`.
+| Quero | Por onde seguir |
+| --- | --- |
+| Experimentar sem instalar pacotes | [Primeiro ciclo e provas](docs/primeiros-passos.md#1-pratique-sem-rede) |
+| Entender um projeto que já existe | [Retomar uma demanda](docs/primeiros-passos.md#2-retome-uma-demanda) |
+| Repetir a bateria da fábrica | [Preparo, execução e diagnóstico](docs/primeiros-passos.md#3-prepare-a-bateria-completa) |
+| Adotar a fábrica em outro projeto | [Primeira mudança](docs/primeiros-passos.md#5-aplique-no-seu-projeto) |
+| Trabalhar com um agente | [Sugestões do pstack](fabrica/README.md#sugestões-do-pstack) e [skills da fábrica](.agents/skills/) |
+
+## Contribuir e publicar
+
+Siga o [guia de entrega](CONTRIBUTING.md) para ligar cada critério à sua prova, atualizar a documentação, publicar o commit e conferir os quadrinhos e o CI do PR. Após a integração, confirme a versão no destino e registre pendências em issues.
 
 ## O que vem no template
 
@@ -45,4 +50,4 @@ A execução principal imprime o SHA-256 do resumo salvo com `modo=principal`. A
 
 Em **Actions**, execute manualmente [Estabilidade das seis políticas](.github/workflows/estabilidade.yml). Cada sistema recebe dois ambientes novos. Para repetir uma rodada em uma cópia local com Git, rode `python -B -X utf8 ci/estabilidade.py` na raiz. O script prepara os exemplos em pasta descartável e simula as seis políticas como obrigatórias em memória.
 
-Leia `recibos/estabilidade.json` no artefato de cada job. Confira o commit, o hash do catálogo, as medições do caso original e o diagnóstico das contraprovas. As 21 medições são obrigatórias. Incluem os casos de exportação órfã com importação dinâmica, catálogo e Vila sem asserções, e persistência sem verificações. Uma falha de preparação não vale como detecção do defeito. Em uma máquina preparada, use `python -B -X utf8 ci/estabilidade.py --local` para copiar os ambientes locais sem reinstalar dependências. Antes de promover uma regra, valide as duas rodadas nos dois sistemas.
+Leia `recibos/estabilidade.json` no artefato de cada job. Confira o commit, o hash do catálogo, as medições do caso original e o diagnóstico das contraprovas. As 22 medições são obrigatórias. Incluem a suíte de exportações vazia, exportação órfã com importação dinâmica, catálogo e Vila sem asserções e persistência sem verificações. Uma falha de preparação não vale como detecção do defeito. Em uma máquina preparada, use `python -B -X utf8 ci/estabilidade.py --local` para copiar os ambientes locais sem reinstalar dependências. Antes de promover uma regra, valide as duas rodadas nos dois sistemas.

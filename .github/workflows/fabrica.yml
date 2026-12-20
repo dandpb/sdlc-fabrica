@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
+      - name: Ensaiar o primeiro ciclo e conferir os relatórios
+        run: python -B -X utf8 -m unittest discover -s ci -v
       - name: Conferir o conjunto de casos e os controles negativos
         run: python -B -X utf8 ci/matriz.py
       - name: Guardar apenas o resumo da matriz

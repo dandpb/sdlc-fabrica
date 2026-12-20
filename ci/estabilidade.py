@@ -117,6 +117,9 @@ def campanha(dados, regras):
     finally:
         flags.unlink()
 
+    exportacoes = APP / "tests/exports.test.mjs"
+    with alterar(exportacoes, exportacoes.read_bytes().decode("utf8"), ""):
+        medir("POL-INTEGRATION", "suíte de exportações vazia", "REPROVADO", "Cobertura de exportações incompleta")
     with alterar(APP / "server/store.ts", "notes: stringColumn(row, 'notes')", "notes: ''"):
         medir("POL-INTEGRATION", "nota perdida", "REPROVADO", "Sonda de persistência")
     with patch.dict(os.environ, {"SKILLS_CLAUDE_HOME": str(Path.cwd() / "perfil-alternativo")}):
@@ -171,7 +174,7 @@ def main():
                 preparar()
             campanha(dados, regras)
             dados["intactos"] = all(sha256(Path(p).read_bytes()).hexdigest() == h for p, h in hashes.items())
-            if (not dados["intactos"] or len(dados["medidas"]) != 21
+            if (not dados["intactos"] or len(dados["medidas"]) != 22
                     or any(not r["confirmado"] for r in dados["medidas"])):
                 raise SystemExit("Verificações divergentes. Consulte o recibo.")
     finally:

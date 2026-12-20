@@ -23,6 +23,8 @@ Use o [modelo](.github/pull_request_template.md) ao criar ou atualizar o PR. Man
 
 Inclua **uma única imagem do TraceToon** no corpo, com texto alternativo iniciado por `TraceToon`, URL HTTPS estável e uma transcrição identificada por `Transcrição dos quadrinhos`. Use o idioma da descrição e a mudança verificada. Confira o roteiro, a imagem final e a transcrição. Use somente o gerador autorizado. Em caso de falha ou `skipped`, retome a mesma execução. Se o autor automático não iniciar, passe o pacote do roteiro a um autor independente.
 
+Em `## Evidências`, você pode separar os resultados com subtítulos como `### AC-1`. Escreva a prova abaixo do subtítulo. Se o TraceToon gerar uma tag HTML de imagem, use o mesmo endereço no formato `![TraceToon e a mudança verificada](https://...)` e traduza o título da transcrição. Coloque a imagem em uma linha própria, sem recuo nem crases, substituindo a tag original.
+
 O [controle da descrição](ci/descricao_pr.py) lê o texto do evento. Ele verifica a estrutura em Markdown, sem baixar imagens. **Abra o PR no GitHub** e confira se a imagem está visível uma vez, legível e fiel à transcrição. Se ela faltar, corrija a mesma descrição antes do merge. Uma exceção exige decisão explícita e continua sujeita às proteções do repositório.
 
 ## Pendências e melhoria contínua

@@ -51,6 +51,21 @@ class Descricao(unittest.TestCase):
             with self.subTest(secao=secao):
                 self.assertIn(secao, " ".join(validar(EXEMPLO.replace(secao, "Outro título"))))
 
+    def test_codigo_nao_conta_como_imagem_nem_como_copia(self):
+        for exemplo in (f"`{IMAGEM}`", f"`` {IMAGEM} ``", "    " + IMAGEM, "\t" + IMAGEM,
+                        "\\" + IMAGEM, f"```md\n{IMAGEM}\n````"):
+            with self.subTest(exemplo=exemplo):
+                self.assertEqual(len(list(validar(EXEMPLO.replace(IMAGEM, exemplo)))), 1)
+                self.assertEqual(list(validar(EXEMPLO + "\n" + exemplo)), [])
+
+    def test_evidencias_por_criterio_exigem_conteudo(self):
+        inicio, prova = EXEMPLO.split("AC-1 recusou")
+        for subtitulo in ("### AC-1", "### Datas\n\n#### AC-1"):
+            bloco = inicio + subtitulo + "\n\n"
+            self.assertEqual(list(validar(bloco + "O calendário recusou" + prova)), [])
+            for fim in ("", "## Risco\n\nReverter a mudança.", "# Outro\n\nFim."):
+                self.assertIn("Evidências", " ".join(validar(bloco + fim)))
+
     def test_instrucoes_remetem_a_regra_versionada(self):
         for arquivo in ("README.md", "docs/primeiros-passos.md", ".agents/skills/fabrica-software/SKILL.md",
                         ".agents/skills/fabrica-entregar/SKILL.md"):

@@ -1,5 +1,6 @@
 """Exercita a CLI com um candidato rastreado pelo Git e não registra entrega."""
 from pathlib import Path
+import argparse
 import json
 import os
 import subprocess
@@ -7,7 +8,7 @@ import sys
 from uuid import uuid4
 
 
-def executar():
+def executar(completo=False):
     nome = "ci-" + uuid4().hex[:12]
     pasta = Path("fabrica/execucoes") / nome
     destino = Path("recibos")
@@ -29,7 +30,15 @@ def executar():
             "unittest", "discover", "-s", "fabrica/verificacao")
         cli("visao-pr")
         cli("verificar-politicas")
+        if completo:
+            recibo, = (pasta / "evidencias").glob("politicas-*.json")
+            resultados = json.loads(recibo.read_bytes())["resultados"]
+            regras = json.loads(Path("fabrica/politicas.json").read_bytes())["politicas"]
+            aprovadas = {item["id"] for item in resultados if item["status"] == "PASSOU"}
+            if len(resultados) != len(regras) or aprovadas != {r["id"] for r in regras}:
+                raise SystemExit("A rodada completa exige a execução e aprovação de todas as políticas.")
         cli("revisar", "--decisao", "aprovar", "--evidencias", "Suíte e políticas da revisão atual.")
+        cli("visao-pr")
         cli("prontidao")
     finally:
         for arquivo in (pasta / "evidencias").glob("*.json"):
@@ -41,4 +50,6 @@ def executar():
 
 
 if __name__ == "__main__":
-    executar()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--completo", action="store_true", help="exigir também os resultados em observação")
+    executar(parser.parse_args().completo)

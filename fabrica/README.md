@@ -48,23 +48,16 @@ Escolha as referências conforme a tarefa. Uma consulta termina com a orientaç�
 | [Verificar](../.agents/skills/fabrica-verificar/SKILL.md) | Cada critério tem prova que falharia diante de resultado incorreto. A revisão aprova ou bloqueia com justificativa. A visão de PR mostra a decisão, os critérios e as políticas. |
 | [Entregar](../.agents/skills/fabrica-entregar/SKILL.md) | Resultado acessível e testado no destino, com referência, prova e sinal de operação. |
 
-Exemplo de entrega local com um critério. O alvo `projeto` já existe. Use `<comando> --help` para as opções de cada ação.
+## Exemplo executável
 
-```powershell
-python -B -X utf8 fabrica/fluxo.py iniciar datas --alvo projeto --pedido "Rejeitar datas inválidas"
-# Preencha intent.md, spec.md e plan.md na pasta da execução.
-python -B -X utf8 fabrica/fluxo.py planejar datas --risco baixo
-# Implemente no alvo. O teste deve conferir o comportamento do produto.
-python -B -X utf8 fabrica/fluxo.py candidatar datas datas.py test_datas.py
-python -B -X utf8 fabrica/fluxo.py checar datas AC-1 -- python -B -X utf8 -m unittest test_datas
-python -B -X utf8 fabrica/fluxo.py visao-pr datas
-python -B -X utf8 fabrica/fluxo.py verificar-politicas datas
-python -B -X utf8 fabrica/fluxo.py revisar datas --decisao aprovar --evidencias "AC-1 passou e as políticas foram atendidas"
-python -B -X utf8 fabrica/fluxo.py visao-pr datas
-# Disponibilize o resultado e teste o fluxo principal no destino.
-python -B -X utf8 fabrica/fluxo.py entregar datas --referencia "projeto/datas.py" --prova "A CLI recusou 30/02 e aceitou 28/02"
-python -B -X utf8 fabrica/fluxo.py fechar datas --sinal "Validação local concluída"
+Na raiz do repositório, execute o [primeiro ciclo](../docs/primeiros-passos.md). O exercício copia [datas.py](../exemplos/datas/datas.py) e [test_datas.py](../exemplos/datas/test_datas.py) para um alvo novo, cria os três documentos e percorre a CLI até o fechamento. A pasta escolhida precisa estar livre.
+
+```sh
+python -B -X utf8 ci/primeiro_ciclo.py --destino recibos/aula --interativo
+python -B -X utf8 fabrica/fluxo.py --raiz recibos/aula orientar datas --json
 ```
+
+O [roteiro manual](../docs/primeiros-passos.md#4-faça-o-ciclo-manual) mostra os comandos equivalentes para sua própria demanda. Consulte as opções de cada ação com `python -B -X utf8 fabrica/fluxo.py iniciar --help`.
 
 A consulta de prontidão retorna 2 se detectar edição ativa ou mudança do estado durante a leitura. Aguarde a escrita e consulte outra vez. A leitura não reserva a entrega. O comando entregar verifica as condições novamente sob exclusão de escrita.
 

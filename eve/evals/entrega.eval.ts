@@ -37,12 +37,12 @@ export default cenarios.map(([id, veredito, papel, passo]) => defineEval({
       output: (valor) => (valor as { veredito?: string })?.veredito === veredito &&
         (!passo || recibosAtuais(valor, id)) });
     t.check(turno.reply, includes(veredito));
+    const dados: unknown = JSON.parse(turno.reply ?? "null");
+    t.check(dados, satisfies(valor => (valor as { veredito?: string })?.veredito === veredito,
+      "veredito principal da resposta"));
     if (passo) {
       t.check(turno.reply, includes(passo));
-      const dados: unknown = JSON.parse(turno.reply ?? "null");
       t.check(dados, satisfies(valor => recibosAtuais(valor, id), "recibos do candidato atual"));
-      t.check(dados, satisfies(valor => (valor as { veredito?: string })?.veredito === veredito,
-        "veredito principal da resposta"));
     }
     t.eventsSatisfy("delegação do fluxo para " + (papel || "ninguém"), eventos => {
       const filhos = eventos.filter(e => e.type === "child.opened");

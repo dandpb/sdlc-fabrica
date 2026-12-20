@@ -39,6 +39,8 @@ O estado de uso fica no SQLite local. O inventário lê o conteúdo dos manifest
 
 ## Verificar pelo fluxo da fábrica
 
+O executor exige pelo menos 16 casos distintos aprovados em `exports.test.mjs`, incluindo erro de sintaxe, importação calculada e exportação órfã. A campanha de estabilidade esvazia essa suíte em uma cópia e exige a rejeição pelo motivo correto.
+
 As jornadas de navegador e a persistência possuem planos de asserções independentes dos corpos dos testes. Se alterar uma jornada, revise o número de asserções esperadas e os controles da campanha. Um teste separado mede a deduplicação por vínculo de diretório. Em ambiente restrito a impossibilidade de criar o vínculo aparece como SEM COBERTURA. O CI usa SKILLS_REQUIRE_LINK=1 para exigir o vínculo real e a aprovação desse teste.
 
 Com o Chromium instalado, use `npm run verify` para executar em sequência a checagem de tipos, a análise de exportações, os testes Node e as jornadas no navegador. O primeiro erro interrompe o comando. O TypeScript confere acessos por índice, variáveis e parâmetros sem uso.

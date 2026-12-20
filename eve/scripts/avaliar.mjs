@@ -7,6 +7,7 @@ import { once } from "node:events";
 import { servidor } from "../tests/servidor.ts";
 
 const modo = process.argv.includes("--contraprova") ? "contraprova" : "avaliacao";
+rmSync(join(".eve", modo + ".json"), { force: true });
 const temporario = mkdtempSync(join(tmpdir(), "fabrica-eval-"));
 const raiz = join(temporario, "dados");
 const api = await servidor();
@@ -24,7 +25,9 @@ function assinatura() {
   }
   return hash.digest("hex");
 }
-if (modo === "contraprova") Object.assign(env, { FABRICA_CONTROLE_FECHADA: "1", FABRICA_CONTROLE_RECIBO: "1" });
+if (modo === "contraprova") Object.assign(env, {
+  FABRICA_CONTROLE_FECHADA: "1", FABRICA_CONTROLE_RECIBO: "1", FABRICA_CONTROLE_VEREDITO: "1",
+});
 try {
   mkdirSync(raiz);
   mkdirSync(".eve", { recursive: true });

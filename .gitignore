@@ -13,6 +13,7 @@
 *.sqlite*
 *.db
 gerenciador-skills/tests/.e2e-*/
+gerenciador-skills/debug.log
 fabrica/execucoes/*
 !fabrica/execucoes/piloto-guia/
 fabrica/execucoes/piloto-guia/*

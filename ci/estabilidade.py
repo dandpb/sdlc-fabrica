@@ -1,5 +1,6 @@
 """Repete seis comandos com modo obrigatório apenas em memória, em cópia descartável."""
 from contextlib import contextmanager, chdir
+import argparse
 from hashlib import sha256
 import json
 import os
@@ -110,7 +111,7 @@ def campanha(dados, regras):
             f.write("export async function usar(nome) { return import('./' + nome); }\n")
         try:
             medir("POL-DEAD-CODE", "órfã com importação calculada em outro diretório",
-                  "REPROVADO", "soNaConfig", True)
+                  "REPROVADO", "soNaConfig")
         finally:
             outro.unlink()
     finally:
@@ -126,18 +127,23 @@ def campanha(dados, regras):
          alterar(APP / "src/styles.css", "example-card", "card-exemplo"):
         medir("POL-E2E", "classe CSS renomeada", sinal="# pass 2")
 
-    # Identificadores preservados, corpos vazios. Estes ensaios medem lacunas de cobertura.
-    with alterar(APP / "tests/e2e.mjs", "async () => village(page)", "async () => {}"):
-        medir("POL-E2E", "Vila sem verificações", "REPROVADO", exploratorio=True)
+    # Exigir a falha do plano de asserções, nunca aceitar falhas de ambiente.
+    with alterar(APP / "tests/e2e.mjs", "async t => village(page, t)", "async () => {}"):
+        medir("POL-E2E", "Vila sem verificações", "REPROVADO", "plan expected 4 assertions but received 0")
+    with alterar(APP / "tests/e2e.mjs", "async t => catalog(page, t)", "async () => {}"):
+        medir("POL-E2E", "catálogo sem verificações", "REPROVADO", "plan expected 2 assertions but received 0")
     app_test = APP / "tests/app.test.ts"
-    corpo = re.search(r"test\('AC-3 .*?async t => \{(.*?)\n\}\);", app_test.read_text(encoding="utf8"), re.S)
+    corpo = re.search(r"test\('AC-3 .*?async \(t: TestContext\) => \{(.*?)\n\}\);", app_test.read_text(encoding="utf8"), re.S)
     if not corpo:
         raise ValueError("Caso de persistência ausente")
     with alterar(app_test, corpo.group(1), "\n"):
-        medir("POL-INTEGRATION", "persistência sem verificações", "REPROVADO", exploratorio=True)
+        medir("POL-INTEGRATION", "persistência sem verificações", "REPROVADO", "plan expected 12 assertions but received 0")
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--local", action="store_true", help="reutilizar ambientes já preparados sem baixar pacotes")
+    args = parser.parse_args()
     catalogo = (RAIZ / "fabrica/politicas.json").read_bytes()
     regras = {r["id"]: r for r in json.loads(catalogo)["politicas"] if r["id"] in ALVOS}
     if regras.keys() != ALVOS.keys():
@@ -152,14 +158,21 @@ def main():
     hashes = {p: sha256((RAIZ / p).read_bytes()).hexdigest() for p in arquivos if p}
     dados["fontes"] = hashes
     try:
-        with TemporaryDirectory(prefix="seis-") as tmp, chdir(tmp):
+        # Caminhos do TEMP com '#' quebram a resolução dos recursos CSS pelo Vite.
+        with TemporaryDirectory(prefix="seis-", dir=destino) as tmp, chdir(tmp):
             for p in hashes:
                 Path(p).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(RAIZ / p, p)
-            preparar()
+            if args.local:
+                for pasta in (SIM / ".venv", APP / "node_modules"):
+                    shutil.copytree(RAIZ / pasta, pasta, symlinks=True,
+                                    ignore=shutil.ignore_patterns("__pycache__", ".vite", ".cache"))
+            else:
+                preparar()
             campanha(dados, regras)
             dados["intactos"] = all(sha256(Path(p).read_bytes()).hexdigest() == h for p, h in hashes.items())
-            if not dados["intactos"] or any(not r["confirmado"] and not r["exploratorio"] for r in dados["medidas"]):
+            if (not dados["intactos"] or len(dados["medidas"]) != 21
+                    or any(not r["confirmado"] for r in dados["medidas"])):
                 raise SystemExit("Verificações divergentes. Consulte o recibo.")
     finally:
         (destino / "estabilidade.json").write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf8")

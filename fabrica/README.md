@@ -12,6 +12,27 @@ A fábrica registra uma demanda, o que foi entregue e as provas de que funciona.
 
 As [skills](../.agents/skills/) estão na raiz do SDLC. Se abriu um repositório filho e elas não aparecem, use a raiz ou indique o caminho de [fabrica-software](../.agents/skills/fabrica-software/SKILL.md).
 
+## Sugestões do pstack
+
+Use o pstack como apoio opcional. Sugira uma ferramenta quando houver um problema concreto e diga qual evidência se espera dela. Se faltar o pacote, use os comandos da fábrica. A sugestão não instala ferramentas, não aprova o candidato e não autoriza publicação ou uso de serviços pagos.
+
+| Quando usar | Sugestão | O que levar para a demanda |
+| --- | --- | --- |
+| Pedido ambíguo | `/sharpen` | Um exemplo de entrada, resultado esperado e limite do escopo em `spec.md` |
+| Mudança de contrato ou estado | `/architect` | Alternativas, risco e decisão registrada com `decidir` |
+| Correção de bug | `/tdd` | Teste que falha antes e passa depois da correção |
+| Novo fluxo de interface | `/create-verification-skill` | Roteiro repetível em navegador com dados descartáveis |
+| Regra crítica ou ordem de eventos | `/create-formal-verification-skill` | Propriedade, limites e contraprova comparada ao código real |
+| Modelo TLA+ ou prova Lean 4 | `/statechart` | Caminho da violação ou grafo da prova, com resultados reproduzidos |
+| Refatoração coberta por verificação | `/maintain-formal-verification-skill` ou `/maintain-verification-skill` | Correspondência atualizada entre código, modelo ou roteiro e a revisão testada |
+| Ganho de desempenho alegado | `/benchmark-checklist` | Medidas antes e depois sob as mesmas condições |
+| Alteração de componente compartilhado | `/blast-radius` | Consumidores afetados e testes de regressão na revisão |
+| Defeito recorrente após entrega | `/correct` | Caso que reproduz o erro e uma proteção permanente |
+
+A [biblioteca de skills](../gerenciador-skills/README.md) reúne exemplos e alternativas. Confira a disponibilidade no cliente em uso. A CLI continua sendo a fonte da fase e dos impedimentos. Registre os testes aplicáveis em `checar` e repita `verificar-politicas` depois da última checagem.
+
+Experimente a sugestão com `python -B -X utf8 fabrica/fluxo.py orientar piloto-guia --situacao bug --json`. Substitua o ID pela sua demanda. As situações disponíveis são bug, formal, compartilhado, desempenho, requisito, contrato, interface, estado, refatoracao e recorrencia. Sem a opção, a resposta permanece igual. O campo `sugestao_pstack` inclui motivo, evidência e alternativa local. Se o catálogo da raiz estiver ausente ou incompatível com a versão revisada, o identificador fica nulo. Confirme a invocação no cliente. A presença de uma ficha não comprova instalação.
+
 ## Acompanhar a execução
 
 `python -B -X utf8 fabrica/fluxo.py orientar <id> --json` consulta a fase, os impedimentos, o próximo passo e a referência da entrega sem alterar o estado. Na fase `pronta`, confira `pronta_para_entrega`, pois um arquivo pode ter mudado. Para o histórico completo, use `status <id> --json`. Os artefatos ficam em `fabrica/execucoes/<id>/`.
@@ -44,6 +65,8 @@ python -B -X utf8 fabrica/fluxo.py visao-pr datas
 python -B -X utf8 fabrica/fluxo.py entregar datas --referencia "projeto/datas.py" --prova "A CLI recusou 30/02 e aceitou 28/02"
 python -B -X utf8 fabrica/fluxo.py fechar datas --sinal "Validação local concluída"
 ```
+
+A consulta de prontidão retorna 2 se detectar edição ativa ou mudança do estado durante a leitura. Aguarde a escrita e consulte outra vez. A leitura não reserva a entrega. O comando entregar verifica as condições novamente sob exclusão de escrita.
 
 ## Verificação
 

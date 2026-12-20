@@ -37,6 +37,8 @@ jobs:
       - run: npm ci --no-fund --no-audit
       - run: npm run build
       - run: npm run verify
+      - name: Confirmar prontidão durante uma edição real
+        run: python -B -X utf8 ../ci/prontidao.py
       - name: Confirmar que os evals detectam o veredito errado
         run: npm run contraprova
       - name: Guardar somente os resumos

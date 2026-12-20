@@ -39,6 +39,20 @@ test("somente o candidato atual pode fornecer recibos", async () => {
   assert.equal(assinatura(), antes);
 });
 
+test("sugestões explícitas não mudam a decisão e nunca são obrigatórias", async () => {
+  const antes = assinatura();
+  const base = await consultar("pronta");
+  assert.equal("sugestao_pstack" in base, false);
+  for (const situacao of ["bug", "formal", "compartilhado", "desempenho"] as const) {
+    const parecer = await consultar("pronta", situacao);
+    assert.equal(parecer.veredito, "PRONTA_PARA_ENTREGA");
+    const { sugestao_pstack, ...decisao } = parecer;
+    assert.deepEqual(decisao, base);
+    assert.ok(sugestao_pstack?.opcional && sugestao_pstack.skill && sugestao_pstack.alternativa);
+  }
+  assert.equal(assinatura(), antes);
+});
+
 test("entrada inválida ou CLI indisponível não permite um parecer", async () => {
   for (const id of ["../pronta", "--help", "pronta;ls", "x".repeat(65), "inexistente"])
     assert.equal((await consultar(id)).veredito, "INCONCLUSIVA");

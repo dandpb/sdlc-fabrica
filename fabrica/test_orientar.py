@@ -71,6 +71,36 @@ class OrientarTest(unittest.TestCase):
             for arquivo in self.raiz.rglob("*")
         }
 
+    def test_sugestao_opcional_preserva_orientacao_e_nao_exige_plugin(self):
+        base = self.orientar("triagem")
+        self.assertNotIn("sugestao_pstack", base)
+
+        def dica(situacao):
+            antes = self.arquivos_no_disco()
+            atual = json.loads(self.cli("orientar", "--json", "--situacao", situacao))
+            self.assertEqual(antes, self.arquivos_no_disco())
+            sugestao = atual.pop("sugestao_pstack")
+            self.assertEqual(atual, base)
+            self.assertTrue(sugestao["alternativa"] and sugestao["evidencia"] and sugestao["opcional"])
+            return sugestao
+
+        self.assertEqual(dica("bug")["catalogo"], "indisponivel")
+        arquivo = self.raiz / "gerenciador-skills/data/pstack.json"
+        arquivo.parent.mkdir(parents=True)
+        original = FABRICA.parent / "gerenciador-skills/data/pstack.json"
+        dados = json.loads(original.read_bytes())
+        arquivo.write_bytes(original.read_bytes())
+        for situacao, nome in {"bug": "tdd", "formal": "create-formal-verification-skill",
+                               "compartilhado": "blast-radius", "desempenho": "benchmark-checklist",
+                               "requisito": "sharpen", "contrato": "architect", "interface": "create-verification-skill",
+                               "estado": "statechart", "refatoracao": "maintain-verification-skill",
+                               "recorrencia": "correct"}.items():
+            self.assertEqual(dica(situacao)["skill"], nome)
+        dados["source"]["plugin"]["version"] = "0.1"
+        for raw in [json.dumps(dados), "{", "null", "{}"]:
+            arquivo.write_text(raw, encoding="utf8")
+            self.assertIsNone(dica("bug")["skill"])
+
     def test_orienta_todas_as_fases_sem_alterar_a_execucao(self):
         triagem = self.orientar("triagem", "planejar")
         self.assertEqual(triagem["alvo"], "projeto")
@@ -112,6 +142,7 @@ class OrientarTest(unittest.TestCase):
         bloqueio.mkdir()
         antes = self.arquivos_no_disco()
         ocupada = self.orientar("pronta")
+        self.cli("prontidao", esperado=2)
         self.assertFalse(ocupada["pronta_para_entrega"])
         self.assertTrue(any(".em-uso" in motivo for motivo in ocupada["impedimentos"]))
         self.assertEqual(self.arquivos_no_disco(), antes)

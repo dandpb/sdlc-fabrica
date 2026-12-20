@@ -5,7 +5,14 @@ import { z } from "zod";
 
 const executar = promisify(execFile);
 export const identificador = z.string().max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+export const situacoes = z.enum(["bug", "formal", "compartilhado", "desempenho", "requisito",
+  "contrato", "interface", "estado", "refatoracao", "recorrencia"]);
 const orientacao = z.object({
+  sugestao_pstack: z.object({
+    situacao: situacoes, opcional: z.literal(true), skill: identificador.nullable(),
+    motivo: z.string(), evidencia: z.string(), alternativa: z.string(),
+    catalogo: z.enum(["validado", "indisponivel", "incompativel"]),
+  }).optional(),
   id: identificador,
   fase: z.enum(["triagem", "construcao", "verificacao", "pronta", "entregue", "fechada"]),
   criterios_pendentes: z.array(z.string()),
@@ -36,7 +43,7 @@ function classificar(x: z.infer<typeof orientacao>) {
   return "AGUARDA_REVISAO";
 }
 
-export async function consultar(id: string) {
+export async function consultar(id: string, situacao?: z.infer<typeof situacoes>) {
   const inconclusiva = { id, veredito: "INCONCLUSIVA", especialista: null,
     proximo_passo: "Confira o identificador, a raiz e a disponibilidade da CLI." } as const;
   if (!identificador.safeParse(id).success) return inconclusiva;
@@ -46,8 +53,10 @@ export async function consultar(id: string) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) =>
     /^(PATH|PATHEXT|SystemRoot|WINDIR|HOME|USERPROFILE|TMP|TEMP|TMPDIR|LANG|LC_ALL)$/i.test(k)));
   async function ler(acao: "orientar" | "status") {
+    const opcoes = acao === "orientar" && situacao && situacoes.safeParse(situacao).success
+      ? ["--situacao", situacao] : [];
     const { stdout } = await executar(process.env.FABRICA_PYTHON || "python",
-      ["-Es", "-B", "-X", "utf8", fluxo, "--raiz", raiz, acao, id, "--json"],
+      ["-Es", "-B", "-X", "utf8", fluxo, "--raiz", raiz, acao, id, "--json", ...opcoes],
       { env, timeout: 15000, maxBuffer: 4 * 1024 * 1024, windowsHide: true });
     return JSON.parse(stdout) as unknown;
   }
@@ -69,6 +78,7 @@ export async function consultar(id: string) {
       }
     }
     return { id, fase: x.fase, veredito, especialista, candidato,
+      ...(x.sugestao_pstack ? { sugestao_pstack: x.sugestao_pstack } : {}),
       pendentes: x.criterios_pendentes, falhos: x.criterios_falhos,
       impedimentos: x.impedimentos.slice(0, 8).map(item => item.slice(0, 300)),
       recibos: Object.fromEntries(recibos), proximo_passo: x.proximo_passo };

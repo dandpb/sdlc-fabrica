@@ -7,7 +7,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test } from 'node:test';
+import { test, beforeEach, type TestContext } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
@@ -87,7 +87,6 @@ async function fixture() {
   const hostGemini = await writeSkill(join(home, '.gemini', 'skills'), manifests.gemini, 'Origem Gemini');
   await writeSkill(join(home, '.gemini', 'skills'), manifests.geminiInvocation, 'Permissão por projeto', '', 'pasta-gemini');
   const hostMiniMax = await writeSkill(join(home, '.minimax', 'skills'), manifests.minimax, 'Origem MiniMax');
-  await symlink(shared, join(home, '.claude', 'skills', manifests.shared), 'junction');
   await writeSkill(join(home, '.codex', 'plugins', 'cache', 'catalogo-teste', 'pacote-teste', '1.0.0', 'skills'),
     'em-cache', 'Skill de um pacote armazenado em cache');
   await writeFile(join(home, '.gemini', 'settings.json'), JSON.stringify({ skills: { disabled: [manifests.gemini.toUpperCase()] } }));
@@ -180,8 +179,6 @@ test('AC-1 inventaria os quatro agentes, une versões pelo nome e mantém exposi
     const copy = select(copies, 'path', join(origin, 'SKILL.md'));
     for (const client of ['codex', 'gemini']) assert.equal(select(copy.exposures, 'client', client).state, 'on-disk');
   }
-  const shared = select(copies, 'path', join(f.shared, 'SKILL.md'));
-  assert.equal(select(shared.exposures, 'client', 'claude').path, join(f.home, '.claude', 'skills', manifests.shared, 'SKILL.md'));
   const cached = firstCopy(catalog, 'em-cache');
   assert.equal(select(cached.exposures, 'client', 'codex').state, 'cache');
   const disabled = firstCopy(catalog, manifests.gemini);
@@ -196,6 +193,25 @@ test('AC-1 inventaria os quatro agentes, une versões pelo nome e mantém exposi
   assert.equal(new Set(copies.map(copy => copy.hash)).size, 2);
   assert.equal(items(catalog.clients).length, 4);
   assert.ok(items(catalog.sources).some(source => source.state === 'read' && Number(source.count) > 0));
+});
+
+test('Vínculo real deduplica a cópia compartilhada da Claude', { timeout: 30_000 }, async t => {
+  const f = await fixture();
+  t.after(f.cleanup);
+  const alias = join(f.home, '.claude', 'skills', manifests.shared);
+  try {
+    await symlink(f.shared, alias, 'junction');
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (process.env.SKILLS_REQUIRE_LINK === '1' || !['EPERM', 'EACCES', 'ENOTSUP'].includes(code ?? '')) throw error;
+    return t.skip('Vínculo indisponível neste ambiente (' + code + ')');
+  }
+  assert.equal(await realpath(alias), await realpath(f.shared));
+  await f.start();
+  const copies = items(skill(await f.api('/api/catalog'), manifests.shared).copies);
+  assert.equal(copies.length, 2);
+  const shared = select(copies, 'path', join(f.shared, 'SKILL.md'));
+  assert.equal(select(shared.exposures, 'client', 'claude').path, join(f.home, '.claude', 'skills', manifests.shared, 'SKILL.md'));
 });
 
 test('AC-2 lê a documentação local e reutiliza os dois exemplos curados do MiniMax', { timeout: 30_000 }, async t => {
@@ -226,7 +242,12 @@ test('AC-2 lê a documentação local e reutiliza os dois exemplos curados do Mi
   assert.deepEqual(detail.usage, []);
 });
 
-test('AC-3 preserva anotações, registros manuais e projetos após reinício SQLite', { timeout: 45_000 }, async t => {
+// O plano fica fora do corpo para detectar até um cenário totalmente vazio.
+beforeEach(t => {
+  if ('plan' in t && t.name.startsWith('AC-3 ')) t.plan(12);
+});
+
+test('AC-3 preserva anotações, registros manuais e projetos após reinício SQLite', { timeout: 45_000 }, async (t: TestContext) => {
   const f = await fixture();
   t.after(f.cleanup);
   await f.start();
@@ -234,32 +255,32 @@ test('AC-3 preserva anotações, registros manuais e projetos após reinício SQ
   const id = copyId(catalog, manifests.codex);
   const skillRoute = `/api/skills/${id}`;
   const annotations = { favorite: true, notes: 'Sonda de persistência', tags: ['fábrica', 'teste'] };
-  assert.deepEqual(await f.api(`${skillRoute}/meta`, 'PATCH', annotations), annotations);
+  t.assert.deepStrictEqual(await f.api(`${skillRoute}/meta`, 'PATCH', annotations), annotations);
   const entry = await f.api(`${skillRoute}/usage`, 'POST', { client: 'codex', note: 'Executado na fixture' });
-  assert.equal(entry.client, 'codex');
-  assert.equal(entry.kind, 'manual');
+  t.assert.strictEqual(entry.client, 'codex');
+  t.assert.strictEqual(entry.kind, 'manual');
   const project = join(f.root, 'projeto-adicional');
   await writeSkill(join(project, '.claude', 'skills'), 'projeto-habilitado', 'Origem do projeto adicional');
   catalog = await f.api('/api/workspaces', 'POST', { path: project });
   const added = select(catalog.workspaces, 'path', project);
-  assert.ok(skill(catalog, 'projeto-habilitado'));
+  t.assert.ok(skill(catalog, 'projeto-habilitado'));
 
   await f.stop();
   await f.start();
   catalog = await f.api('/api/catalog');
   const restored = skill(catalog, manifests.codex);
-  assert.deepEqual(restored.annotation, annotations);
-  assert.equal(copyId(catalog, manifests.codex), id);
-  assert.deepEqual((await f.api(skillRoute)).usage, [entry]);
-  assert.equal(select(catalog.workspaces, 'path', project).id, added.id);
-  assert.ok((await readdir(f.data)).some(filename => /\.(sqlite3?|db)$/u.test(filename)), 'arquivo SQLite foi persistido');
+  t.assert.deepStrictEqual(restored.annotation, annotations);
+  t.assert.strictEqual(copyId(catalog, manifests.codex), id);
+  t.assert.deepStrictEqual((await f.api(skillRoute)).usage, [entry]);
+  t.assert.strictEqual(select(catalog.workspaces, 'path', project).id, added.id);
+  t.assert.ok((await readdir(f.data)).some(filename => /\.(sqlite3?|db)$/u.test(filename)), 'arquivo SQLite foi persistido');
 
   await writeSkill(join(project, '.gemini', 'skills'), 'projeto-sincronizado', 'Surgiu depois da inicialização');
   catalog = await f.api('/api/rescan', 'POST', {});
-  assert.ok(skill(catalog, 'projeto-sincronizado'));
+  t.assert.ok(skill(catalog, 'projeto-sincronizado'));
   catalog = await f.api(`/api/workspaces/${text(added.id)}`, 'DELETE');
-  assert.ok(!items(catalog.skills).some(row => row.name === 'projeto-habilitado' || row.name === 'projeto-sincronizado'));
-  assert.match(await readFile(join(project, '.claude', 'skills', 'projeto-habilitado', 'SKILL.md'), 'utf8'), /Origem do projeto adicional/u);
+  t.assert.ok(!items(catalog.skills).some(row => row.name === 'projeto-habilitado' || row.name === 'projeto-sincronizado'));
+  t.assert.match(await readFile(join(project, '.claude', 'skills', 'projeto-habilitado', 'SKILL.md'), 'utf8'), /Origem do projeto adicional/u);
 });
 
 test('AC-4 copia a pasta, recusa colisão e oferece retirada reversível', { timeout: 35_000 }, async t => {

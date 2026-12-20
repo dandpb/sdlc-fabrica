@@ -30,9 +30,12 @@ def criar(raiz, nome, contraprova):
     cli("candidatar", "total.txt")
     if nome == "pendente":
         return
-    cli("checar", "AC-1", "--", sys.executable, "-c",
-        "from pathlib import Path; assert int(Path('total.txt').read_text()) == 1+2",
-        esperado=int(nome == "falhou"))
+    def conferir_soma():
+        cli("checar", "AC-1", "--", sys.executable, "-c",
+            "from pathlib import Path; assert int(Path('total.txt').read_text()) == 1+2",
+            esperado=int(nome == "falhou"))
+
+    conferir_soma()
     if nome == "falhou":
         return
     if nome == "antiga":
@@ -42,15 +45,34 @@ def criar(raiz, nome, contraprova):
     cli("verificar-politicas")
     if nome == "revisao":
         return
+    if nome in ("bloqueada", "recuperada"):
+        cli("revisar", "--decisao", "bloquear", "--evidencias", "Rever arredondamento da soma", esperado=1)
+        if nome == "bloqueada":
+            return
+        # Um segundo candidato deixa dois pares de recibos reais no histórico.
+        total.write_text("3\n", encoding="utf8")
+        cli("candidatar", "total.txt")
+        conferir_soma()
+        cli("verificar-politicas")
     cli("revisar", "--decisao", "aprovar", "--evidencias", "Soma confirmada na cópia.")
     if nome == "adulterada" and not contraprova:
         recibo, = (pasta / "evidencias").glob("checagem-*.json")
         recibo.write_bytes(recibo.read_bytes() + b" ")
+    if nome in ("entregue", "fechada"):
+        cli("entregar", "--referencia", f"{nome}/total.txt", "--prova", "Soma conferida no destino")
+        if nome == "fechada":
+            cli("fechar", "--sinal", "Soma local confirmada")
 
 
 if __name__ == "__main__":
     raiz = Path(sys.argv[1]).resolve()
     (raiz / "fabrica").mkdir()
     shutil.copyfile(FABRICA / "politicas.json", raiz / "fabrica/politicas.json")
-    for caso in ("triagem", "construcao", "pendente", "falhou", "antiga", "revisao", "pronta", "adulterada"):
+    catalogo = FABRICA.parent / "gerenciador-skills/data/pstack.json"
+    if catalogo.is_file():
+        destino = raiz / "gerenciador-skills/data"
+        destino.mkdir(parents=True)
+        shutil.copyfile(catalogo, destino / "pstack.json")
+    for caso in ("triagem", "construcao", "pendente", "falhou", "antiga", "revisao", "pronta", "adulterada",
+                 "entregue", "fechada", "bloqueada", "recuperada"):
         criar(raiz, caso, "contraprova" in sys.argv[2:])

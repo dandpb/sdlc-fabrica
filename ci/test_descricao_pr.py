@@ -66,6 +66,20 @@ class Descricao(unittest.TestCase):
             for fim in ("", "## Risco\n\nReverter a mudança.", "# Outro\n\nFim."):
                 self.assertIn("Evidências", " ".join(validar(bloco + fim)))
 
+    def test_recusa_copia_html_mas_permite_outras_figuras(self):
+        for tag in ('<img src="https://example.org/comic.png?raw=true" alt="Cópia">',
+                    "<IMG ALT='TraceToon do PR' src='https://example.org/outra.png'>"):
+            with self.subTest(tag=tag):
+                self.assertEqual(len(list(validar(EXEMPLO + tag))), 1)
+                self.assertEqual(list(validar(EXEMPLO + f"`{tag}`")), [])
+        self.assertEqual(list(validar(EXEMPLO + '<img src="https://example.org/fluxo.png">')), [])
+
+    def test_titulo_obrigatorio_nao_pode_virar_subtitulo(self):
+        corpo = EXEMPLO.replace("Recusar datas inexistentes.", "").replace("## Documentação", "### Documentação")
+        erros = " ".join(validar(corpo))
+        self.assertIn("Intenção", erros)
+        self.assertIn("Documentação", erros)
+
     def test_instrucoes_remetem_a_regra_versionada(self):
         for arquivo in ("README.md", "docs/primeiros-passos.md", ".agents/skills/fabrica-software/SKILL.md",
                         ".agents/skills/fabrica-entregar/SKILL.md"):

@@ -1,12 +1,27 @@
 """Valida a estrutura da descrição do PR sem executar texto ou acessar URLs."""
+from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
 import re
 import sys
 
-SECOES = ("Intenção", "Documentação", "Evidências")
+SECOES = ("Intenção", "Documentação", "Evidências", "Transcrição dos quadrinhos")
 IMAGEM = re.compile(r"!\[TraceToon\b[^\]\n]*\]\((https://[^\s)]+)\)", re.I)
+
+
+class ImagensHTML(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.urls = set()
+        self.tracetoon = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "img":
+            atributos = dict(attrs)
+            self.urls.add(atributos.get("src"))
+            if re.match(r"TraceToon\b", atributos.get("alt") or "", re.I):
+                self.tracetoon = True
 
 
 def sem_blocos_de_codigo(texto):
@@ -26,16 +41,18 @@ def sem_blocos_de_codigo(texto):
 
 def secoes_preenchidas(texto):
     # Subtítulos organizam a prova de cada AC. Só o texto conta como resposta.
-    abertas = {}
+    obrigatorias = {s.casefold() for s in SECOES}
+    atual = None
     preenchidas = set()
     for linha in texto.splitlines():
         titulo = re.match(r"^ {0,3}(#{1,6})[ \t]+(.*)$", linha)
         if titulo:
             nivel = len(titulo[1])
-            abertas = {n: nome for n, nome in abertas.items() if n < nivel}
-            abertas[nivel] = titulo[2].strip().casefold()
-        elif re.search(r"\w", linha):
-            preenchidas.update(abertas.values())
+            nome = titulo[2].strip().casefold()
+            if nivel <= 2 or nome in obrigatorias:
+                atual = nome if nivel == 2 else None
+        elif atual and re.search(r"\w", linha):
+            preenchidas.add(atual)
     return preenchidas
 
 
@@ -48,14 +65,17 @@ def validar(corpo):
     midia = midia.replace(r"\![", "")
     imagens = IMAGEM.findall(midia)
     urls = re.findall(r"!\[[^\]\n]*\]\((https://[^\s)]+)\)", midia, re.I)
-    if len(imagens) != 1 or urls.count(imagens[0]) != 1:
+    html = ImagensHTML()
+    html.feed(midia)
+    html.close()
+    if len(imagens) != 1 or urls.count(imagens[0]) != 1 or html.tracetoon or imagens[0] in html.urls:
         yield "Inclua uma imagem HTTPS em Markdown com texto alternativo iniciado por TraceToon, uma única vez."
     texto = IMAGEM.sub("", texto)
     texto = re.sub(r"</?(?:details|summary)>", "", texto, flags=re.I)
     texto = re.sub(r"^ *(?:#+ *)?Transcrição dos quadrinhos *$", "## Transcrição dos quadrinhos",
                    texto, flags=re.M | re.I)
     preenchidas = secoes_preenchidas(texto)
-    for nome in (*SECOES, "Transcrição dos quadrinhos"):
+    for nome in SECOES:
         if nome.casefold() not in preenchidas:
             yield f"Preencha a seção {nome} conforme CONTRIBUTING.md."
 

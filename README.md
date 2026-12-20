@@ -20,6 +20,10 @@ Você vai validar uma data, ver uma entrega ser recusada após uma edição e co
 | Adotar a fábrica em outro projeto | [Primeira mudança](docs/primeiros-passos.md#5-aplique-no-seu-projeto) |
 | Trabalhar com um agente | [Sugestões do pstack](fabrica/README.md#sugestões-do-pstack) e [skills da fábrica](.agents/skills/) |
 
+## Contribuir e publicar
+
+Siga o [guia de entrega](CONTRIBUTING.md) para ligar cada critério à sua prova, atualizar a documentação, publicar o commit e conferir os quadrinhos e o CI do PR. Após a integração, confirme a versão no destino e registre pendências em issues.
+
 ## O que vem no template
 
 | Área | Onde consultar |

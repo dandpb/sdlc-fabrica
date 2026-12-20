@@ -161,4 +161,4 @@ python -B -X utf8 fabrica/fluxo.py orientar calendario --json
 4. Revise o diff, a visão do PR, os recibos e a estratégia de reversão. Neste workspace, inclua uma única cópia dos quadrinhos do TraceToon na descrição do PR, valide imagem e transcrição e confira a exibição antes do merge. Preserve as evidências e os vínculos com issues.
 5. Confirme a autorização de publicação, os resultados no CI e o teste no destino antes de registrar a entrega externa. A geração de `pr-review.md` só cria um arquivo local.
 
-[Voltar à visão geral](../README.md) · [Operação da CLI](../fabrica/README.md) · [Agentes](../eve/README.md)
+[Publicar e confirmar a entrega](../CONTRIBUTING.md) · [Voltar à visão geral](../README.md) · [Operação da CLI](../fabrica/README.md) · [Agentes](../eve/README.md)

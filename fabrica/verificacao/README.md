@@ -59,3 +59,17 @@ python -B -X utf8 fabrica/fluxo.py checar <id> --timeout 270 --contraprova "TLC 
 python -B -X utf8 fabrica/fluxo.py checar <id> --contraprova "Z3 detectou dispensa de outra versão" AC-2 -- python -B -X utf8 fabrica/verificacao/verificar.py z3
 python -B -X utf8 fabrica/fluxo.py checar <id> --contraprova "Fuzzing detectou política desatualizada" AC-3 -- python -B -X utf8 fabrica/verificacao/verificar.py fuzz
 ```
+
+## Propriedades adicionais com Blood
+
+No Ubuntu ou WSL, com Python 3.12, Blood 0.0.28 e Clang 18 no PATH, rode na raiz do repositório:
+
+```bash
+python3 -B -m unittest fabrica.verificacao.test_blood
+```
+
+A integração é opcional na descoberta de testes. Para exigir a ferramenta, use diretamente `bash fabrica/verificacao/blood/run.sh`. O ensaio roda em pasta temporária e imprime o caminho dos resultados. Não instala dependências ou toca nas execuções cadastradas.
+
+O modelo compacto compara códigos e fases, passo a passo, com o modelo independente de `test_modelo_fluxo.py`. A primeira divergência interrompe o ensaio com a sequência que a provocou. Os tempos cobrem apenas o cálculo em memória. A suíte também executa os dois testes do fluxo em disco e 1.024 sementes da regra de renovação de políticas. A contraprova preserva indevidamente a aprovação de políticas após uma nova checagem e exige que a semente zero falhe. O fluxo real deve recusar a aprovação, preservar o estado e aceitar a entrega depois da renovação.
+
+TLC, Z3 e fuzzing continuam obrigatórios nos respectivos escopos. A concordância entre modelos não atesta autorização externa ou validade de todos os recibos.

@@ -1,0 +1,74 @@
+namespace flow_lab
+
+// Compact in-memory model, with phase and status after every operation.
+@derive(Copy)
+struct State {
+    phase: u64 = 0, candidate: bool = false, policy: bool = false,
+    one: bool = false, two: bool = false, bad1: bool = false, bad2: bool = false
+}
+
+fn apply(mut s: State, op: str) -> u64 {
+    if op == "mudar" { s.candidate = false; return 0 }
+    if op == "adulterar" { s.bad1 = s.one; return 0 }
+    if op == "adulterar2" { s.bad2 = s.two; return 0 }
+    if s.phase == 4 && op == "fechar" { s.phase = 5; return 0 }
+    if s.phase >= 4 { return 2 }
+    if op == "planejar" { s = State { phase: 1 }; return 0 }
+    if s.phase == 0 { return 2 }
+    if op == "candidatar" {
+        if !s.candidate { s = State { phase: 2, candidate: true } }
+        return 0
+    }
+    if !s.candidate { return 2 }
+    if op == "politicas" { s.policy = true; return 0 }
+    if op == "ok1" || op == "ok2" || op == "falha1" || op == "falha2" {
+        s.policy = false
+        s.phase = 2
+        if op == "ok1" || op == "falha1" {
+            s.one = op == "ok1"
+            s.bad1 = false
+        } else {
+            s.two = op == "ok2"
+            s.bad2 = false
+        }
+        return if op == "ok1" || op == "ok2" { 0 } else { 1 }
+    }
+    if op != "aprovar" && op != "bloquear" && !(s.phase == 3 && (op == "prontidao" || op == "entregar")) { return 2 }
+    if op == "bloquear" || !s.one || !s.two { s.phase = 2; return 1 }
+    if !s.policy || s.bad1 || s.bad2 { return 2 }
+    s.phase = if op == "entregar" { 4 } else { 3 }
+    0
+}
+
+pub fn main() fails { std.sys.IoError, std.json.Bad } {
+    provide { std.sys.Host } {
+        let input = std.sys.Stdio.read_all_bytes(32000000)?
+        let cases = std.json.decode_bytes<Vec<Vec<str>>>(input)?
+        let codes = Vec.new<u64>()
+        let clock = std.time.Timer.start()
+        for trace in cases {
+            let s = State {}
+            for op in trace {
+                let status = apply(mut s, op)
+                codes.push(s.phase * 10 + status)
+            }
+        }
+        let ns = clock.elapsed_ns()
+        codes.push(ns)
+        std.sys.Stdio.write_out(std.json.encode(codes))?
+    }
+}
+
+test "rechecagem exige renovar politicas" (seed: u64, mut t: std.Tape) {
+    let s = State {}
+    for op in ["planejar","candidatar","ok1","ok2","politicas","aprovar"] {
+        assert apply(mut s,op) == 0
+    }
+    for i in 0..(1 + t.pick(32)) {
+        let next = if t.pick(2) == 0 { "ok1" } else { "ok2" }
+        assert apply(mut s,next) == 0
+        if t.pick(2) == 1 { assert apply(mut s,"candidatar") == 0 }
+    }
+    assert apply(mut s,"aprovar") == 2
+    assert apply(mut s,"entregar") == 2
+}

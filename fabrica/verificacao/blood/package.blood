@@ -1,0 +1,5 @@
+Package {
+    name: "flow_lab"
+    version: "0.1.0"
+    entry: "flow_lab.main"
+}
